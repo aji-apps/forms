@@ -155,9 +155,15 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
     useLayoutEffect(() => {
         const tb = tblRef.current; if (!tb) return;
         const measure = () => {
-            tb.querySelectorAll('td:not(.xl-input)').forEach(td => { const e = td as HTMLElement; if (e.classList.contains('xl-wf') || e.querySelector('[data-rot]')) return; const bx = e.querySelector('.xl-box') as HTMLElement | null; const inn = bx?.firstElementChild as HTMLElement | null; if ((bx && bx.scrollWidth > bx.clientWidth + 1) || (inn && inn.scrollWidth > inn.clientWidth + 1) || e.scrollWidth > e.clientWidth + 1) e.classList.add('xl-wf'); });
+            tb.querySelectorAll('td:not(.xl-input)').forEach(td => { const e = td as HTMLElement; if (e.classList.contains('xl-wf') || e.classList.contains('xl-spill') || e.querySelector('[data-rot]')) return; const bx = e.querySelector('.xl-box') as HTMLElement | null; const inn = bx?.firstElementChild as HTMLElement | null; if ((bx && bx.scrollWidth > bx.clientWidth + 1) || (inn && inn.scrollWidth > inn.clientWidth + 1) || e.scrollWidth > e.clientWidth + 1) {
+                // like Excel: unwrapped text spills over the empty cells that follow it
+                const sib: HTMLElement[] = []; let n = e.nextElementSibling as HTMLElement | null; while (n) { sib.push(n); n = n.nextElementSibling as HTMLElement | null; }
+                const spill = !/pre-wrap|normal/.test(getComputedStyle(e).whiteSpace) && sib.length > 0 && sib.every(x => x.textContent!.trim() === '' && !x.querySelector('input,textarea,button'));
+                e.classList.add(spill ? 'xl-spill' : 'xl-wf');
+            } });
             const trs = Array.from(tb.querySelectorAll(':scope > tbody > tr')) as HTMLElement[];
-            const n = trs.map(r => ({ t: r.offsetTop, h: r.offsetHeight }));
+            const tr0 = tb.getBoundingClientRect(); const k = tr0.width / totalW || 1;
+            const n = trs.map(r => { const b = r.getBoundingClientRect(); return { t: Math.round((b.top - tr0.top) / k * 10) / 10, h: Math.round(b.height / k * 10) / 10 }; });
             setTops(o => (o.length === n.length && o.every((x, i) => x.t === n[i].t && x.h === n[i].h)) ? o : n);
         };
         measure();
@@ -271,8 +277,12 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
                     <colgroup>{sh.cw.map((x: number, i: number) => <col key={i} style={{ width: x }} />)}</colgroup>
                     <tbody>{rows.map((r, i) => <tr key={i} style={{ height: sh.rh[i] }}>{r.map(render)}</tr>)}</tbody>
                 </table>
-                {sh.imgs.map((im: any, i: number) => <img key={i} alt="" src={IMG[im.f]} className="xl-img"
-                    style={{ top: imgTop(im.y), [sh.rtl ? 'right' : 'left']: im.x, width: im.w, height: im.h }} />)}
+                {sh.imgs.map((im: any, i: number) => {
+                    const pos: any = { top: imgTop(im.y), [sh.rtl ? 'right' : 'left']: im.x, width: im.w, height: im.h, transform: im.rot ? `rotate(${im.rot}deg)` : undefined, transformOrigin: 'center' };
+                    if (im.k === 'r') return <div key={i} className="xl-img" style={{ ...pos, background: im.fill, border: '1.5px solid #0f2a43', boxSizing: 'border-box' }} />;
+                    const [l, t, r, b] = im.cr || [0, 0, 0, 0]; const W = im.w / (1 - l - r), H = im.h / (1 - t - b);
+                    return <div key={i} className="xl-img" style={{ ...pos, overflow: 'hidden' }}><img alt="" src={IMG[im.f]} style={{ position: 'absolute', width: W, height: H, left: -l * W, top: -t * H, maxWidth: 'none' }} /></div>;
+                })}
                 {items.map(it => <Overlay key={it.id} it={it} scale={scale} print={print} selected={sel === it.id} onSel={() => setSel(it.id)} upd={p => setItems && setItems(l => l.map(x => x.id === it.id ? { ...x, ...p } : x))} del={() => setItems && setItems(l => l.filter(x => x.id !== it.id))} />)}
             </div>
         </div>
