@@ -16,10 +16,12 @@ async function renderForm(si: number, all: Edits[], items: Item[]): Promise<{ da
     const root = createRoot(host);
     root.render(React.createElement(SheetView, { si, all, setEdits: () => {}, print: true, items }));
     await wait(150);
-    try { await (document as any).fonts?.ready; } catch {}
+    try { const F = (document as any).fonts; await Promise.all(['AJ Sans', 'AJ Narrow', 'AJ Serif', 'AJ Ar Sans', 'AJ Ar Naskh'].flatMap(n => [`400 14px "${n}"`, `700 14px "${n}"`].map(f => F.load(f, 'Aa \u0623\u0628')))); await F.ready; } catch {}
     await wait(1500);
     const paper = host.querySelector('.xl-paper') as HTMLElement;
     const w = paper.offsetWidth, h = paper.offsetHeight;
+    try { await toJpeg(paper, { pixelRatio: 1, width: w, height: h, style: { zoom: '1', transform: 'none' } }); } catch {}
+    await wait(300);
     const data = await toJpeg(paper, { pixelRatio: 2, quality: 0.85, backgroundColor: '#ffffff', width: w, height: h, style: { zoom: '1', transform: 'none' } });
     root.unmount(); host.remove();
     return { data, w, h };
