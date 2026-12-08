@@ -144,3 +144,5 @@ body, .xl-card { background: #fffdf2; }
 .xl-pill.up { cursor: pointer; display: inline-flex; align-items: center; }
 .xl-table td.xl-wf, .xl-table td.xl-wf * { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 .xl-table td.xl-spill, .xl-table td.xl-spill .xl-box { overflow: visible; }
+.xl-table td .xl-nw, .xl-table td.xl-wf .xl-nw { white-space: nowrap !important; overflow-wrap: normal !important; }
+.xl-table td.xl-date, .xl-table td.xl-date * { white-space: nowrap !important; overflow-wrap: normal !important; letter-spacing: -0.35px; }
