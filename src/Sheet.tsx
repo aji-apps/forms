@@ -10,7 +10,7 @@ export type Edits = Record<string, string>;
 const colName = (n: number) => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - m) / 26); } return s; };
 const colNum = (s: string) => s.split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
 
-function dmy(v: string) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : v; }
+export function dmy(v: string) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : v; }
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function makeEval(all: Edits[]) {
@@ -59,7 +59,7 @@ export function makeEval(all: Edits[]) {
     return { get, index };
 }
 
-function fontFamily(n?: string) {
+export function fontFamily(n?: string) {
     if (!n || /arial/i.test(n)) return '"AJ Sans", "AJ Ar Sans", sans-serif';
     if (/narrow|aptos/i.test(n)) return '"AJ Narrow", "AJ Ar Sans", sans-serif';
     if (/times/i.test(n)) return '"AJ Serif", "AJ Ar Naskh", serif';
