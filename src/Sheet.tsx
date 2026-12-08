@@ -13,7 +13,7 @@ const colNum = (s: string) => s.split('').reduce((a, ch) => a * 26 + ch.charCode
 function dmy(v: string) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : v; }
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-function makeEval(all: Edits[]) {
+export function makeEval(all: Edits[]) {
     const byName: Record<string, number> = {};
     SHEETS.forEach((s, i) => { byName[s.orig] = i; });
     const index: Record<string, Cell>[] = SHEETS.map(s => {
@@ -31,11 +31,13 @@ function makeEval(all: Edits[]) {
     };
     const evalF = (si: number, f: string, depth: number): string => {
         if (depth > 12) return '';
-        const ref = /^=(?:'([^']+)'!)?\$?([A-Z]+)\$?(\d+)$/.exec(f);
+        const ref = /^=(?:'([^']+)'!)?\$?([A-Z]+)\$?(\d+)(?::\$?[A-Z]+\$?\d+)?$/.exec(f);
         if (ref) {
             const sj = ref[1] !== undefined ? byName[ref[1]] : si;
             if (sj === undefined) return '';
-            return get(sj, colNum(ref[2]), parseInt(ref[3], 10), depth);
+            const rv = get(sj, colNum(ref[2]), parseInt(ref[3], 10), depth);
+            if (rv === '' && !f.includes(':')) { const tc = index[sj][`${colNum(ref[2])},${parseInt(ref[3], 10)}`]; if (!tc || !tc.nf) return '0'; }
+            return rv;
         }
         const text = /^=TEXT\((\$?[A-Z]+\$?\d+),/.exec(f);
         if (text) {
@@ -229,7 +231,7 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
         let inner: React.ReactNode;
         if (c.i === 'k') {
             const on = edits[key] === '1';
-            inner = print ? <span className="xl-tick">{on ? '✔' : ''}</span> : <button type="button" className="xl-tick" aria-label="خانة اختيار" aria-pressed={on} onClick={() => tapTick(c)}>{on ? '✔' : ''}</button>;
+            inner = print ? <span className="xl-tick">{on ? '✓' : ''}</span> : <button type="button" className="xl-tick" aria-label="خانة اختيار" aria-pressed={on} onClick={() => tapTick(c)}>{on ? '✓' : ''}</button>;
         } else if (c.i) {
             const val = edits[key] !== undefined ? edits[key] : (c.v == null ? '' : String(c.v));
             const common = { value: val, onChange: (e: any) => setCell(key, e.target.value), className: 'xl-in' };
