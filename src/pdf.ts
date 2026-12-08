@@ -17,7 +17,7 @@ async function renderForm(si: number, all: Edits[], items: Item[]): Promise<{ da
     root.render(React.createElement(SheetView, { si, all, setEdits: () => {}, print: true, items }));
     await wait(150);
     try { await (document as any).fonts?.ready; } catch {}
-    await wait(450);
+    await wait(1500);
     const paper = host.querySelector('.xl-paper') as HTMLElement;
     const w = paper.offsetWidth, h = paper.offsetHeight;
     const data = await toJpeg(paper, { pixelRatio: 2, quality: 0.85, backgroundColor: '#ffffff', width: w, height: h, style: { zoom: '1', transform: 'none' } });
