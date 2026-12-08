@@ -60,9 +60,10 @@ export function makeEval(all: Edits[]) {
 }
 
 function fontFamily(n?: string) {
-    if (!n) return 'Arial, sans-serif';
-    if (/narrow/i.test(n)) return '"Arial Narrow", Arial, sans-serif';
-    return `"${n}", Arial, sans-serif`;
+    if (!n || /arial/i.test(n)) return '"AJ Sans", "AJ Ar Sans", sans-serif';
+    if (/narrow|aptos/i.test(n)) return '"AJ Narrow", "AJ Ar Sans", sans-serif';
+    if (/times/i.test(n)) return '"AJ Serif", "AJ Ar Naskh", serif';
+    return '"AJ Narrow", "AJ Ar Naskh", sans-serif';
 }
 
 function bs(b: any) { return b ? `${b[0]}px ${b[1]} ${b[2]}` : 'none'; }
@@ -160,7 +161,7 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
     useLayoutEffect(() => {
         const tb = tblRef.current; if (!tb) return;
         const measure = () => {
-            tb.querySelectorAll('td:not(.xl-input)').forEach(td => { const e = td as HTMLElement; if (e.classList.contains('xl-wf') || e.classList.contains('xl-spill') || e.querySelector('[data-rot]')) return; const bx = e.querySelector('.xl-box') as HTMLElement | null; const inn = bx?.firstElementChild as HTMLElement | null; if ((bx && bx.scrollWidth > bx.clientWidth + 1) || (inn && inn.scrollWidth > inn.clientWidth + 1) || e.scrollWidth > e.clientWidth + 1) {
+            tb.querySelectorAll('td:not(.xl-input)').forEach(td => { const e = td as HTMLElement; if (/^\s*\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}\s*$/.test(e.innerText || '')) { e.classList.add('xl-date'); return; } if (e.classList.contains('xl-wf') || e.classList.contains('xl-spill') || e.classList.contains('xl-date') || e.querySelector('[data-rot]')) return; const bx = e.querySelector('.xl-box') as HTMLElement | null; const inn = bx?.firstElementChild as HTMLElement | null; if ((bx && bx.scrollWidth > bx.clientWidth + 1) || (inn && inn.scrollWidth > inn.clientWidth + 1) || e.scrollWidth > e.clientWidth + 1) {
                 // like Excel: unwrapped text spills over the empty cells that follow it
                 const sib: HTMLElement[] = []; let n = e.nextElementSibling as HTMLElement | null; while (n) { sib.push(n); n = n.nextElementSibling as HTMLElement | null; }
                 const spill = !/pre-wrap|normal/.test(getComputedStyle(e).whiteSpace) && sib.length > 0 && sib.every(x => x.textContent!.trim() === '' && !x.querySelector('input,textarea,button'));
@@ -174,8 +175,8 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
         measure();
         const ro = new ResizeObserver(measure); ro.observe(tb);
         const t1 = setTimeout(measure, 120), t2 = setTimeout(measure, 500), t3 = setTimeout(measure, 1200);
-        (document as any).fonts?.ready?.then(measure);
-        return () => { ro.disconnect(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+        (document as any).fonts?.ready?.then(measure); (document as any).fonts?.addEventListener?.('loadingdone', measure);
+        return () => { (document as any).fonts?.removeEventListener?.('loadingdone', measure); ro.disconnect(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
     });
     useEffect(() => {
         if (print) return;
@@ -249,7 +250,7 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
             const val = edits[key] !== undefined ? edits[key] : (c.v == null ? '' : String(c.v));
             const common = { value: val, onChange: (e: any) => setCell(key, e.target.value), className: 'xl-in' };
             const vv = c.i === 'd' && edits[key] === undefined ? dmy(val) : val;
-            inner = print ? <div className="xl-in" style={{ whiteSpace: 'pre-wrap' }}>{c.i === 'd' && edits[key] === undefined ? dmy(val) : val}</div> : (c.i === 'd' || c.i === 'h') ? <input type="text" inputMode="numeric" {...common} value={vv} dir="ltr" /> :
+            inner = print ? <div className={(c.i === 'd' || c.i === 'h') ? 'xl-in xl-nw' : 'xl-in'} style={{ whiteSpace: 'pre-wrap' }}>{c.i === 'd' && edits[key] === undefined ? dmy(val) : val}</div> : (c.i === 'd' || c.i === 'h') ? <input type="text" inputMode="numeric" {...common} value={vv} dir="ltr" /> :
                 (st.wr || sh.rh.length && c.rs > 1) ? <textarea {...common} /> : <input type="text" {...common} />;
         } else {
             let t = ev.get(si, c.c + sh.c0, c.r + sh.r0);
