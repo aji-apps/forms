@@ -1,0 +1,279 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import SHEETS from './sheets.json';
+import { IMG, ajiLogo } from './imgs';
+
+export { SHEETS };
+type Sheet = (typeof SHEETS)[number];
+type Cell = any;
+export type Edits = Record<string, string>;
+
+const colName = (n: number) => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - m) / 26); } return s; };
+const colNum = (s: string) => s.split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
+
+function dmy(v: string) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : v; }
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function makeEval(all: Edits[]) {
+    const byName: Record<string, number> = {};
+    SHEETS.forEach((s, i) => { byName[s.orig] = i; });
+    const index: Record<string, Cell>[] = SHEETS.map(s => {
+        const m: Record<string, Cell> = {};
+        s.cells.forEach((c: Cell) => { m[`${c.c + s.c0},${c.r + s.r0}`] = c; });
+        return m;
+    });
+    const get = (si: number, col: number, row: number, depth = 0): string => {
+        const key = `${col},${row}`;
+        const c = index[si][key];
+        if (!c) return '';
+        if (c.i) { const e = all[si][key]; if (e !== undefined) return e; return c.v == null ? '' : String(c.v); }
+        if (c.k === 'f') return evalF(si, String(c.v), depth + 1);
+        return c.v == null ? '' : String(c.v);
+    };
+    const evalF = (si: number, f: string, depth: number): string => {
+        if (depth > 12) return '';
+        const ref = /^=(?:'([^']+)'!)?\$?([A-Z]+)\$?(\d+)$/.exec(f);
+        if (ref) {
+            const sj = ref[1] !== undefined ? byName[ref[1]] : si;
+            if (sj === undefined) return '';
+            return get(sj, colNum(ref[2]), parseInt(ref[3], 10), depth);
+        }
+        const text = /^=TEXT\((\$?[A-Z]+\$?\d+),/.exec(f);
+        if (text) {
+            const r2 = /\$?([A-Z]+)\$?(\d+)/.exec(text[1])!;
+            const v = get(si, colNum(r2[1]), parseInt(r2[2], 10), depth);
+            const mm = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(v);
+            const d = new Date(mm ? `${mm[3]}-${mm[2]}-${mm[1]}T12:00:00` : v + 'T12:00:00');
+            return isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-SA-u-ca-gregory', { weekday: 'long' });
+        }
+        const wk = /^=TODAY\(\)-MOD\(WEEKDAY\(TODAY\(\),1\),7\)(\+6)?$/.exec(f);
+        if (wk) { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 1) % 7) + (wk[1] ? 6 : 0)); return iso(d); }
+        return '';
+    };
+    return { get, index };
+}
+
+function fontFamily(n?: string) {
+    if (!n) return 'Arial, sans-serif';
+    if (/narrow/i.test(n)) return '"Arial Narrow", Arial, sans-serif';
+    return `"${n}", Arial, sans-serif`;
+}
+
+function bs(b: any) { return b ? `${b[0]}px ${b[1]} ${b[2]}` : 'none'; }
+
+export type Item = { id: string; k: 't' | 's'; x: number; y: number; w: number; h: number; v: string; fs?: number };
+
+function Overlay({ it, scale, print, upd, del, selected, onSel }: { selected?: boolean; onSel?: () => void; it: Item; scale: number; print?: boolean; upd: (p: Partial<Item>) => void; del: () => void }) {
+    const drag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+    const down = (e: React.PointerEvent) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, x: it.x, y: it.y }; };
+    const move = (e: React.PointerEvent) => { const d = drag.current; if (!d) return; upd({ x: Math.max(0, Math.round(d.x + (e.clientX - d.px) / scale)), y: Math.max(0, Math.round(d.y + (e.clientY - d.py) / scale)) }); };
+    const up = () => { drag.current = null; };
+    const fs = it.fs || 16;
+    const grow = (f: number) => it.k === 's' ? upd({ w: Math.round(it.w * f), h: Math.round(it.h * f) }) : upd({ fs: Math.max(8, Math.round(fs * f)), w: Math.round(it.w * f), h: Math.round(it.h * f) });
+    const st: React.CSSProperties = { position: 'absolute', left: it.x, top: it.y, width: it.w, height: it.h, direction: 'ltr', zIndex: 5 };
+    if (print) return <div style={st}>{it.k === 's' ? <img src={it.v} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <div className="xl-ov-text" style={{ fontSize: fs }}>{it.v}</div>}</div>;
+    return <div className={'xl-ov' + (selected ? ' sel' : '')} style={st} onPointerDown={onSel}>
+        {selected && <div className="xl-ov-bar" style={{ transform: `scale(${1 / Math.max(scale, 0.01)})`, transformOrigin: 'left bottom' }}>
+            <button type="button" className="mv" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="تحريك">✥</button>
+            <button type="button" onClick={() => grow(1.15)} aria-label="تكبير">＋</button>
+            <button type="button" onClick={() => grow(1 / 1.15)} aria-label="تصغير">－</button>
+            <button type="button" onClick={del} aria-label="حذف">✕</button>
+        </div>}
+        {it.k === 's' ? <img src={it.v} alt="توقيع" style={{ width: '100%', height: '100%', objectFit: 'contain', userSelect: 'none', WebkitUserDrag: 'none' } as any} draggable={false} />
+            : <textarea className="xl-ov-text" dir="auto" style={{ fontSize: fs }} value={it.v} placeholder="اكتب هنا" onChange={e => upd({ v: e.target.value })} />}
+    </div>;
+}
+
+function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, h: number) => void; onCancel: () => void }) {
+    const cv = useRef<HTMLCanvasElement>(null);
+    const last = useRef<{ x: number; y: number } | null>(null);
+    const [has, setHas] = useState(false);
+    const [rm, setRm] = useState(true);
+    const pos = (e: React.PointerEvent) => { const r = cv.current!.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.current!.width / r.width, y: (e.clientY - r.top) * cv.current!.height / r.height }; };
+    const dn = (e: React.PointerEvent) => { e.preventDefault(); cv.current!.setPointerCapture(e.pointerId); last.current = pos(e); const g = cv.current!.getContext('2d')!; g.fillStyle = '#0a1f7a'; g.beginPath(); g.arc(last.current.x, last.current.y, 2, 0, 7); g.fill(); setHas(true); };
+    const mv = (e: React.PointerEvent) => { if (!last.current) return; const g = cv.current!.getContext('2d')!; const p = pos(e); g.strokeStyle = '#0a1f7a'; g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(last.current.x, last.current.y); g.lineTo(p.x, p.y); g.stroke(); last.current = p; };
+    const clear = () => { const c = cv.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); setHas(false); };
+    const crop = (src: HTMLCanvasElement) => {
+        const g = src.getContext('2d')!; const d = g.getImageData(0, 0, src.width, src.height).data;
+        let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
+        for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (d[(y * src.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 <= x0 || y1 <= y0) return null;
+        const p = 6; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(src.width - 1, x1 + p); y1 = Math.min(src.height - 1, y1 + p);
+        const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        o.getContext('2d')!.drawImage(src, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        return o;
+    };
+    const finish = (c: HTMLCanvasElement) => { const o = crop(c); if (!o) return; onDone(o.toDataURL('image/png'), o.width, o.height); };
+    const upload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+        const url = URL.createObjectURL(f); const im = new Image(); im.src = url; await im.decode();
+        const k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const g = c.getContext('2d')!; g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        if (rm) { const id = g.getImageData(0, 0, c.width, c.height); const d = id.data; for (let i = 0; i < d.length; i += 4) { const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; if (l > 215) d[i + 3] = 0; else if (l > 150) d[i + 3] = Math.round(d[i + 3] * (215 - l) / 65); } g.putImageData(id, 0, 0); }
+        finish(c);
+    };
+    return <div className="xl-modal" role="dialog" aria-label="توقيع">
+        <div className="xl-modal-box">
+            <h3>وقّع بإصبعك أو ارفع صورة توقيع</h3>
+            <canvas ref={cv} width={900} height={360} className="xl-sigcv" onPointerDown={dn} onPointerMove={mv} onPointerUp={() => { last.current = null; }} onPointerCancel={() => { last.current = null; }} />
+            <div className="xl-modal-row">
+                <button type="button" className="xl-go" disabled={!has} onClick={() => finish(cv.current!)}>استخدام التوقيع</button>
+                <button type="button" className="xl-pill" onClick={clear}>مسح</button>
+                <button type="button" className="xl-pill ghost" onClick={onCancel}>إلغاء</button>
+            </div>
+            <div className="xl-modal-row">
+                <label className="xl-pill up">🖼️ رفع صورة توقيع<input type="file" accept="image/*" hidden onChange={upload} /></label>
+                <label className="xl-chk"><input type="checkbox" checked={rm} onChange={e => setRm(e.target.checked)} /> إزالة الخلفية البيضاء</label>
+            </div>
+        </div>
+    </div>;
+}
+
+type Att = { id: string; name: string; url: string; img: boolean };
+export function SheetView({ si, all, setEdits, print, items = [], setItems }: { si: number; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; items?: Item[]; setItems?: (f: (p: Item[]) => Item[]) => void }) {
+    const sh: Sheet = SHEETS[si];
+    const ev = makeEval(all);
+    const edits = all[si];
+    const totalW = sh.cw.reduce((a: number, b: number) => a + b, 0);
+    const totalH = sh.rh.reduce((a: number, b: number) => a + b, 0);
+    const wrap = useRef<HTMLDivElement>(null);
+    const paperRef = useRef<HTMLDivElement>(null);
+    const [pad, setPad] = useState(false);
+    const [sel, setSel] = useState<string | null>(null);
+    const [tops, setTops] = useState<{ t: number; h: number }[]>([]);
+    const tblRef = useRef<HTMLTableElement>(null);
+    const [w, setW] = useState(360);
+    const [mode, setMode] = useState<'fit' | 100 | 150>(100);
+    useEffect(() => {
+        const el = wrap.current; if (!el) return;
+        const ro = new ResizeObserver(() => setW(el.clientWidth));
+        ro.observe(el); setW(el.clientWidth);
+        return () => ro.disconnect();
+    }, []);
+    useLayoutEffect(() => {
+        const tb = tblRef.current; if (!tb) return;
+        const measure = () => {
+            tb.querySelectorAll('td:not(.xl-input)').forEach(td => { const e = td as HTMLElement; if (e.classList.contains('xl-wf') || e.querySelector('[data-rot]')) return; const bx = e.querySelector('.xl-box') as HTMLElement | null; const inn = bx?.firstElementChild as HTMLElement | null; if ((bx && bx.scrollWidth > bx.clientWidth + 1) || (inn && inn.scrollWidth > inn.clientWidth + 1) || e.scrollWidth > e.clientWidth + 1) e.classList.add('xl-wf'); });
+            const trs = Array.from(tb.querySelectorAll(':scope > tbody > tr')) as HTMLElement[];
+            const n = trs.map(r => ({ t: r.offsetTop, h: r.offsetHeight }));
+            setTops(o => (o.length === n.length && o.every((x, i) => x.t === n[i].t && x.h === n[i].h)) ? o : n);
+        };
+        measure();
+        const ro = new ResizeObserver(measure); ro.observe(tb);
+        return () => ro.disconnect();
+    });
+    useEffect(() => {
+        if (print) return;
+        const h = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.('.xl-ov')) setSel(null); };
+        document.addEventListener('pointerdown', h, true);
+        return () => document.removeEventListener('pointerdown', h, true);
+    }, [print]);
+    const imgTop = (y: number) => {
+        let acc = 0;
+        for (let i = 0; i < sh.rh.length; i++) {
+            if (y < acc + sh.rh[i] || i === sh.rh.length - 1) { const fr = Math.max(0, (y - acc) / sh.rh[i]); const m = tops[i]; return m ? m.t + fr * m.h : y; }
+            acc += sh.rh[i];
+        }
+        return y;
+    };
+    const scale = mode === 'fit' ? Math.min(1.6, (w - 2) / totalW) : mode / 100;
+
+    const addItem = (k: 't' | 's', v = '', iw = 0, ih = 0) => {
+        if (!setItems) return;
+        const r = paperRef.current?.getBoundingClientRect();
+        const w = k === 't' ? 220 : 180, h = k === 't' ? 56 : Math.max(30, Math.round(180 * ih / Math.max(iw, 1)));
+        const x = r ? Math.max(0, Math.min(totalW - w, (window.innerWidth / 2 - r.left) / scale - w / 2)) : 20;
+        const y = r ? Math.max(0, Math.min(totalH - h, (window.innerHeight / 2 - r.top) / scale - h / 2)) : 20;
+        const nid = Math.random().toString(36).slice(2, 10); setSel(nid);
+        setItems(p => [...p, { id: nid, k, x: Math.round(x), y: Math.round(y), w, h, v, fs: 16 }]);
+    };
+
+    const rowTicks: Record<number, string[]> = {};
+    sh.cells.forEach((c: Cell) => { if (c.i === 'k') (rowTicks[c.r] = rowTicks[c.r] || []).push(`${c.c + sh.c0},${c.r + sh.r0}`); });
+
+    const rows: Cell[][] = sh.rh.map(() => []);
+    sh.cells.forEach((c: Cell) => rows[c.r].push(c));
+    rows.forEach(r => r.sort((a, b) => a.c - b.c));
+
+    const setCell = (key: string, v: string) => setEdits(p => ({ ...p, [key]: v }));
+    const tapTick = (c: Cell) => {
+        const key = `${c.c + sh.c0},${c.r + sh.r0}`;
+        setEdits(p => {
+            const on = p[key] === '1';
+            const n = { ...p };
+            (rowTicks[c.r] || []).forEach(k => { n[k] = ''; });
+            n[key] = on ? '' : '1';
+            return n;
+        });
+    };
+
+    const render = (c: Cell) => {
+        const st: any = sh.styles[c.s];
+        const key = `${c.c + sh.c0},${c.r + sh.r0}`;
+        const css: any = {
+            background: st.bg || undefined,
+            color: st.fc || '#000',
+            fontFamily: fontFamily(st.ff),
+            fontSize: (st.fs || 11) * 4 / 3,
+            fontWeight: st.fb ? 700 : 400,
+            fontStyle: st.fi ? 'italic' : 'normal',
+            textDecoration: st.fu ? 'underline' : 'none',
+            borderTop: bs(st.bd[0]), borderRight: bs(st.bd[1]), borderBottom: bs(st.bd[2]), borderLeft: bs(st.bd[3]),
+            verticalAlign: st.va === 'center' ? 'middle' : st.va === 'top' ? 'top' : 'bottom',
+            whiteSpace: st.wr ? 'pre-wrap' : 'nowrap',
+        };
+        const isNum = c.k === 'n';
+        const ha = st.ha;
+        css.textAlign = ha === 'center' || ha === 'centerContinuous' ? 'center' : ha === 'left' ? 'left' : ha === 'right' ? 'right' : ha === 'justify' ? 'justify' : (isNum ? (sh.rtl ? 'left' : 'right') : (sh.rtl ? 'right' : 'left'));
+        if (st.ind) css.paddingInlineStart = st.ind * 8;
+        let inner: React.ReactNode;
+        if (c.i === 'k') {
+            const on = edits[key] === '1';
+            inner = print ? <span className="xl-tick">{on ? '✔' : ''}</span> : <button type="button" className="xl-tick" aria-label="خانة اختيار" aria-pressed={on} onClick={() => tapTick(c)}>{on ? '✔' : ''}</button>;
+        } else if (c.i) {
+            const val = edits[key] !== undefined ? edits[key] : (c.v == null ? '' : String(c.v));
+            const common = { value: val, onChange: (e: any) => setCell(key, e.target.value), className: 'xl-in' };
+            const vv = c.i === 'd' && edits[key] === undefined ? dmy(val) : val;
+            inner = print ? <div className="xl-in" style={{ whiteSpace: 'pre-wrap' }}>{c.i === 'd' && edits[key] === undefined ? dmy(val) : val}</div> : (c.i === 'd' || c.i === 'h') ? <input type="text" inputMode="numeric" {...common} value={vv} dir="ltr" /> :
+                (st.wr || sh.rh.length && c.rs > 1) ? <textarea {...common} /> : <input type="text" {...common} />;
+        } else {
+            let t = ev.get(si, c.c + sh.c0, c.r + sh.r0);
+            if (c.nf && /h:mm/.test(c.nf) && /^\d\d:\d\d/.test(t)) t = t.slice(0, 5);
+            inner = dmy(t);
+        }
+        const raw = inner;
+        let content: React.ReactNode = inner;
+        const spanH = sh.rh.slice(c.r, c.r + c.rs).reduce((a: number, b: number) => a + b, 0);
+        content = <div className="xl-box" style={{ ...(c.i ? { height: Math.max(0, spanH - 1) } : { minHeight: Math.max(0, spanH - 1) }), justifyContent: st.va === 'center' ? 'center' : st.va === 'top' ? 'flex-start' : 'flex-end' }}><div style={{ width: '100%' }}>{inner}</div></div>;
+        if (st.rot === 90) content = <div className="xl-box rot" style={{ height: Math.max(0, spanH - 1), justifyContent: 'center', alignItems: 'center' }} data-rot="1"><div style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{raw}</div></div>;
+        return <td key={key} rowSpan={c.rs > 1 ? c.rs : undefined} colSpan={c.cs > 1 ? c.cs : undefined} className={c.i ? 'xl-input' : undefined} style={css}>{content}</td>;
+    };
+
+    return <>
+        {!print && <div className="xl-tools">
+            <span>العرض</span>
+            <div className="xl-seg">
+                <button type="button" className={mode === 'fit' ? 'on' : ''} onClick={() => setMode('fit')}>ملاءمة</button>
+                <button type="button" className={mode === 100 ? 'on' : ''} onClick={() => setMode(100)}>100%</button>
+                <button type="button" className={mode === 150 ? 'on' : ''} onClick={() => setMode(150)}>150%</button>
+            </div>
+            {setItems && <>
+                <button type="button" className="xl-pill" onClick={() => addItem('t')}>＋ نص</button>
+                <button type="button" className="xl-pill" onClick={() => setPad(true)}>✍ توقيع</button>
+            </>}
+        </div>}
+        {pad && <SigPad onCancel={() => setPad(false)} onDone={(url, w, h) => { setPad(false); addItem('s', url, w, h); }} />}
+        <div className="xl-scroll" ref={wrap}>
+            <div className="xl-paper" ref={paperRef} style={{ width: totalW, minHeight: totalH, zoom: scale }}>
+                <table ref={tblRef} dir={sh.rtl ? 'rtl' : 'ltr'} className="xl-table" style={{ width: totalW }}>
+                    <colgroup>{sh.cw.map((x: number, i: number) => <col key={i} style={{ width: x }} />)}</colgroup>
+                    <tbody>{rows.map((r, i) => <tr key={i} style={{ height: sh.rh[i] }}>{r.map(render)}</tr>)}</tbody>
+                </table>
+                {sh.imgs.map((im: any, i: number) => <img key={i} alt="" src={IMG[im.f]} className="xl-img"
+                    style={{ top: imgTop(im.y), [sh.rtl ? 'right' : 'left']: im.x, width: im.w, height: im.h }} />)}
+                {items.map(it => <Overlay key={it.id} it={it} scale={scale} print={print} selected={sel === it.id} onSel={() => setSel(it.id)} upd={p => setItems && setItems(l => l.map(x => x.id === it.id ? { ...x, ...p } : x))} del={() => setItems && setItems(l => l.filter(x => x.id !== it.id))} />)}
+            </div>
+        </div>
+    </>;
+}
+
