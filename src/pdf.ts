@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { PDFDocument } from 'pdf-lib';
-import { toJpeg } from 'html-to-image';
+import { renderFormCanvas } from './cpdf';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
 import { sb, BUCKET, AttFile } from './supabase';
 
@@ -9,22 +9,10 @@ const A4W = 595.28, A4H = 841.89;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function renderForm(si: number, all: Edits[], items: Item[]): Promise<{ data: string; w: number; h: number }> {
-    const host = document.createElement('div');
-    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1400px;background:#fff;';
-    host.className = 'xl-app xl-print';
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    root.render(React.createElement(SheetView, { si, all, setEdits: () => {}, print: true, items }));
-    await wait(150);
-    try { const F = (document as any).fonts; await Promise.all(['AJ Sans', 'AJ Narrow', 'AJ Serif', 'AJ Ar Sans', 'AJ Ar Naskh'].flatMap(n => [`400 14px "${n}"`, `700 14px "${n}"`].map(f => F.load(f, 'Aa \u0623\u0628')))); await F.ready; } catch {}
-    await wait(1500);
-    const paper = host.querySelector('.xl-paper') as HTMLElement;
-    const w = paper.offsetWidth, h = paper.offsetHeight;
-    try { await toJpeg(paper, { pixelRatio: 1, width: w, height: h, style: { zoom: '1', transform: 'none' } }); } catch {}
-    await wait(300);
-    const data = await toJpeg(paper, { pixelRatio: 2, quality: 0.85, backgroundColor: '#ffffff', width: w, height: h, style: { zoom: '1', transform: 'none' } });
-    root.unmount(); host.remove();
-    return { data, w, h };
+    const F = (document as any).fonts;
+    try { await Promise.all(['AJ Sans', 'AJ Narrow', 'AJ Serif', 'AJ Ar Sans', 'AJ Ar Naskh'].flatMap(n => [`400 14px "${n}"`, `700 14px "${n}"`].map(f => F.load(f, 'Aa \u0623\u0628')))); await F.ready; } catch {}
+    const { canvas, w, h } = await renderFormCanvas(si, all, items, 2);
+    return { data: canvas.toDataURL('image/jpeg', 0.9), w, h };
 }
 
 async function imgToJpeg(blob: Blob): Promise<{ bytes: Uint8Array; w: number; h: number }> {
