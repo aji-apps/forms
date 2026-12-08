@@ -43,9 +43,14 @@ export function makeEval(all: Edits[]) {
         if (text) {
             const r2 = /\$?([A-Z]+)\$?(\d+)/.exec(text[1])!;
             const v = get(si, colNum(r2[1]), parseInt(r2[2], 10), depth);
-            const mm = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(v);
-            const d = new Date(mm ? `${mm[3]}-${mm[2]}-${mm[1]}T12:00:00` : v + 'T12:00:00');
-            return isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-SA-u-ca-gregory', { weekday: 'long' });
+            const t = v.trim();
+            let y = 0, mo = 0, dd = 0, m1: RegExpExecArray | null;
+            if ((m1 = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(t))) { y = +m1[1]; mo = +m1[2]; dd = +m1[3]; }
+            else if ((m1 = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(t))) { dd = +m1[1]; mo = +m1[2]; y = +m1[3]; }
+            else return '';
+            const d = new Date(Date.UTC(y, mo - 1, dd));
+            if (isNaN(d.getTime()) || d.getUTCMonth() !== mo - 1) return '';
+            return ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getUTCDay()];
         }
         const wk = /^=TODAY\(\)-MOD\(WEEKDAY\(TODAY\(\),1\),7\)(\+6)?$/.exec(f);
         if (wk) { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 1) % 7) + (wk[1] ? 6 : 0)); return iso(d); }
@@ -168,7 +173,9 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
         };
         measure();
         const ro = new ResizeObserver(measure); ro.observe(tb);
-        return () => ro.disconnect();
+        const t1 = setTimeout(measure, 120), t2 = setTimeout(measure, 500), t3 = setTimeout(measure, 1200);
+        (document as any).fonts?.ready?.then(measure);
+        return () => { ro.disconnect(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
     });
     useEffect(() => {
         if (print) return;
