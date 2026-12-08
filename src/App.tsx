@@ -274,11 +274,14 @@ export function migrateForms(raw: any): any {
     const src: string[] | null = f.names ? f.names : (f.v === 2 ? cur : OLD_NAMES);
     const map = (i: number) => { const n = src && src[i] != null ? cur.indexOf(nk(src[i])) : -1; return n; };
     const same = f.v === 2 && (!f.names || f.names.join('|') === SHEETS.map((x: any) => x.name).join('|'));
-    if (same) return { v: 2, list: f.list || [], edits: f.edits || {}, over: f.over || {}, names: SHEETS.map((x: any) => x.name), legacy: f.legacy };
+    if (same) { const ed: any = JSON.parse(JSON.stringify(f.edits || {})); for (const n of Object.keys(ed)) { const sh: any = SHEETS[+n]; if (!sh) continue; const tk = new Set<string>(); sh.cells.forEach((c: any) => { if (c.i === 'k') tk.add(`${c.c + sh.c0},${c.r + sh.r0}`); }); for (const k of Object.keys(ed[n])) if (tk.has(k) && ed[n][k] !== '1' && ed[n][k] !== '') delete ed[n][k]; } return { v: 2, list: f.list || [], edits: ed, over: f.over || {}, names: SHEETS.map((x: any) => x.name), legacy: f.legacy }; }
     const list: number[] = []; const edits: any = {}; const over: any = {}; const lostIdx: number[] = [];
     for (const i of f.list || []) { const n = map(i); if (n < 0) lostIdx.push(i); else if (!list.includes(n)) list.push(n); }
     for (const k of Object.keys(f.edits || {})) { const n = map(+k); if (n >= 0) edits[n] = { ...(edits[n] || {}), ...f.edits[k] }; }
     for (const k of Object.keys(f.over || {})) { const n = map(+k); if (n >= 0) over[n] = f.over[k]; }
+    // checkbox cells only ever hold '1' (✓): drop anything else carried over by cell position
+    const tickKeys = (n: number) => { const sh: any = SHEETS[n]; const set = new Set<string>(); sh.cells.forEach((c: any) => { if (c.i === 'k') set.add(`${c.c + sh.c0},${c.r + sh.r0}`); }); return set; };
+    for (const n of Object.keys(edits)) { const tk = tickKeys(+n); for (const k of Object.keys(edits[n])) if (tk.has(k) && edits[n][k] !== '1' && edits[n][k] !== '') delete edits[n][k]; }
     const legacy = f.legacy || { v: f.v || 1, list: f.list || [], edits: f.edits || {}, over: f.over || {}, names: src, lost: lostIdx };
     return { v: 2, list, edits, over, names: SHEETS.map((x: any) => x.name), legacy };
 }
