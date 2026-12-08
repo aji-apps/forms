@@ -1,0 +1,25 @@
+{
+  "name": "aji-forms",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open /app.html",
+    "build": "vite build && node -e \"require('fs').copyFileSync('dist/app.html','index.html')\""
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "html-to-image": "^1.11.13",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
