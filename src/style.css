@@ -143,3 +143,4 @@ body, .xl-card { background: #fffdf2; }
 .xl-chk { font-size: 14px; display: flex; gap: 6px; align-items: center; }
 .xl-pill.up { cursor: pointer; display: inline-flex; align-items: center; }
 .xl-table td.xl-wf, .xl-table td.xl-wf * { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+.xl-table td.xl-spill, .xl-table td.xl-spill .xl-box { overflow: visible; }
