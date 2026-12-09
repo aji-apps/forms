@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
 import { ajiLogo } from './imgs';
-import { introVideoSrc } from './introVideo';
+import { introVideoSrc, introStingSrc } from './introVideo';
 import { sb, Order, AttFile, BUCKET } from './supabase';
 import { buildPdf, downloadPdf } from './pdf';
 
@@ -293,8 +293,29 @@ function Splash() {
     const [rm] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const [mode, setMode] = useState<'video' | 'css'>(rm ? 'css' : 'video');
     const [phase, setPhase] = useState<'in' | 'out' | 'gone'>('in');
+    const [needTap, setNeedTap] = useState(false);
     const vref = useRef<HTMLVideoElement | null>(null);
+    const aref = useRef<HTMLAudioElement | null>(null);
     const videoOut = useCallback(() => { setPhase('out'); setTimeout(() => setPhase('gone'), 600); }, []);
+    // Logo sting: browsers (esp. iOS Safari) block sound before a user tap.
+    // Try to play; if blocked, stay silent and offer a small tap-for-sound button.
+    useEffect(() => {
+        if (rm) return;
+        const a = new Audio(introStingSrc);
+        a.preload = 'auto';
+        aref.current = a;
+        a.play().catch(() => setNeedTap(true));
+        return () => { a.pause(); aref.current = null; };
+    }, [rm]);
+    const tapSound = () => {
+        const a = aref.current;
+        if (a) {
+            const v = vref.current;
+            if (v) { try { a.currentTime = Math.min(v.currentTime, 3.1); } catch { /* ignore */ } }
+            a.play().catch(() => { /* stay silent */ });
+        }
+        setNeedTap(false);
+    };
     useEffect(() => {
         if (mode === 'css') {
             const t1 = setTimeout(() => setPhase('out'), rm ? 700 : 2200);
@@ -320,11 +341,14 @@ function Splash() {
                 <div className="xl-splash-beam" />
             </div>
         </>)}
+        {needTap && phase === 'in' && (
+            <button type="button" className="xl-splash-sound" onClick={tapSound} aria-label="تشغيل الصوت">🔊</button>
+        )}
     </div>;
 }
 // Bump on every deploy. The app fetches itself with no-store and reloads when a newer build is live,
 // so phones (Safari cache / home-screen icon) pick up new versions within seconds of opening.
-const BUILD = 'aji-build-20261210g';
+const BUILD = 'aji-build-20261210h';
 function useSelfUpdate() {
     useEffect(() => {
         let stop = false;
