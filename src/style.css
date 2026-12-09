@@ -172,3 +172,7 @@ body, .xl-card { background: #fffdf2; }
   .xl-splash-glow { animation: none; opacity: .3; }
   .xl-splash.out, .xl-splash.out .xl-splash-logo, .xl-splash.out .xl-splash-glow { animation: splashFade .35s ease-in both; }
 }
+
+/* Splash video mode (Muse clip) */
+.xl-splash.vid { background: #000; }
+.xl-splash-video { display: block; width: min(72vw, 320px); height: auto; }
