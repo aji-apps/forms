@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
 import { ajiLogo } from './imgs';
+import { introVideoSrc } from './introVideo';
 import { sb, Order, AttFile, BUCKET } from './supabase';
 import { buildPdf, downloadPdf } from './pdf';
 
@@ -289,25 +290,41 @@ export function migrateForms(raw: any): any {
 // unveiling the letters one by one, then a gentle sheen and a smooth fade into the app.
 // Shown once per app open; CSS-only motion (no libs, no video).
 function Splash() {
+    const [rm] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [mode, setMode] = useState<'video' | 'css'>(rm ? 'css' : 'video');
     const [phase, setPhase] = useState<'in' | 'out' | 'gone'>('in');
+    const vref = useRef<HTMLVideoElement | null>(null);
+    const videoOut = useCallback(() => { setPhase('out'); setTimeout(() => setPhase('gone'), 600); }, []);
     useEffect(() => {
-        const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const t1 = setTimeout(() => setPhase('out'), rm ? 700 : 2200);
-        const t2 = setTimeout(() => setPhase('gone'), rm ? 1100 : 2850);
-        return () => { clearTimeout(t1); clearTimeout(t2); };
-    }, []);
+        if (mode === 'css') {
+            const t1 = setTimeout(() => setPhase('out'), rm ? 700 : 2200);
+            const t2 = setTimeout(() => setPhase('gone'), rm ? 1100 : 2850);
+            return () => { clearTimeout(t1); clearTimeout(t2); };
+        }
+        // video mode: fall back to the CSS reveal if the clip can't play, and never stay stuck
+        const wd = setTimeout(() => { const v = vref.current; if (!v || v.readyState < 3) setMode('css'); }, 2500);
+        const mx = setTimeout(videoOut, 6000);
+        return () => { clearTimeout(wd); clearTimeout(mx); };
+    }, [mode, rm, videoOut]);
     if (phase === 'gone') return null;
-    return <div className={`xl-splash ${phase}`} aria-hidden="true">
-        <div className="xl-splash-glow" />
-        <div className="xl-splash-mark">
-            <img className="xl-splash-logo" src={ajiLogo} alt="" />
-            <div className="xl-splash-beam" />
-        </div>
+    return <div className={`xl-splash ${phase} ${mode === 'video' ? 'vid' : ''}`} aria-hidden="true">
+        {mode === 'video' ? (
+            <video ref={vref} className="xl-splash-video" src={introVideoSrc} muted playsInline autoPlay preload="auto"
+                onEnded={videoOut}
+                onError={() => setMode('css')}
+                onCanPlay={e => { e.currentTarget.play().catch(() => setMode('css')); }} />
+        ) : (<>
+            <div className="xl-splash-glow" />
+            <div className="xl-splash-mark">
+                <img className="xl-splash-logo" src={ajiLogo} alt="" />
+                <div className="xl-splash-beam" />
+            </div>
+        </>)}
     </div>;
 }
 // Bump on every deploy. The app fetches itself with no-store and reloads when a newer build is live,
 // so phones (Safari cache / home-screen icon) pick up new versions within seconds of opening.
-const BUILD = 'aji-build-20261210f';
+const BUILD = 'aji-build-20261210g';
 function useSelfUpdate() {
     useEffect(() => {
         let stop = false;
