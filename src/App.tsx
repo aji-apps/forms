@@ -324,24 +324,27 @@ function Splash() {
 }
 // Bump on every deploy. The app fetches itself with no-store and reloads when a newer build is live,
 // so phones (Safari cache / home-screen icon) pick up new versions within seconds of opening.
-const BUILD = 'aji-build-20261210i';
+const BUILD = 'aji-build-20261210j';
 function useSelfUpdate() {
     useEffect(() => {
         let stop = false;
         const check = async () => {
             try {
-                const r = await fetch('index.html?v=' + Date.now(), { cache: 'no-store' });
-                const tx = await r.text();
-                const m = tx.match(/aji-build-[a-z0-9]+/);
-                if (m && m[0] !== BUILD && !stop && sessionStorage.getItem('xl-sw-reloaded') !== m[0]) {
-                    sessionStorage.setItem('xl-sw-reloaded', m[0]);
+                const r = await fetch('version.json?v=' + Date.now(), { cache: 'no-store' });
+                const j = await r.json();
+                const b = j && j.build;
+                if (b && b !== BUILD && !stop && sessionStorage.getItem('xl-sw-reloaded') !== b) {
+                    sessionStorage.setItem('xl-sw-reloaded', b);
                     location.reload();
                 }
             } catch { /* offline or blocked: keep the current build */ }
         };
         const t = setTimeout(check, 4000);
         const iv = setInterval(check, 15 * 60 * 1000);
-        return () => { stop = true; clearTimeout(t); clearInterval(iv); };
+        // iOS resumes suspended tabs without reloading: check when he comes back to the tab
+        const onVis = () => { if (document.visibilityState === 'visible') check(); };
+        document.addEventListener('visibilitychange', onVis);
+        return () => { stop = true; clearTimeout(t); clearInterval(iv); document.removeEventListener('visibilitychange', onVis); };
     }, []);
 }
 export function App() {
