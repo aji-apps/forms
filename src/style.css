@@ -147,35 +147,28 @@ body, .xl-card { background: #fffdf2; }
 .xl-table td .xl-nw, .xl-table td.xl-wf .xl-nw { white-space: nowrap !important; overflow-wrap: normal !important; }
 .xl-table td.xl-date, .xl-table td.xl-date * { white-space: nowrap !important; overflow-wrap: normal !important; letter-spacing: -0.35px; }
 
-/* Intro splash: electric current traces the AJi letters, then the logo powers on */
+/* Intro splash: soft rise, a light beam unveils the letters one by one (left-to-right wipe), gentle sheen, smooth fade */
 .xl-splash { position: fixed; inset: 0; z-index: 9999; background: #14120a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .xl-splash.out { animation: splashFade .6s ease-in both; pointer-events: none; }
-.xl-splash-glow { position: absolute; width: min(92vw, 460px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(243,209,0,.42), rgba(243,209,0,.10) 45%, rgba(243,209,0,0) 68%); opacity: 0; animation: splashGlowIn .7s ease-out .95s forwards, splashGlowPulse 1.2s ease-in-out 1.65s both; }
-.xl-splash-mark { position: relative; width: min(62vw, 260px); }
-.xl-splash-wires { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; transform: scale(1.1); }
-.xl-splash-wires .w { fill: none; stroke: #F3D100; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 5px rgba(243,209,0,.95)) drop-shadow(0 0 16px rgba(243,209,0,.5)); animation: wireDraw .5s ease-in-out forwards, wireOut .35s ease-in 1.3s forwards; }
-.xl-splash-wires .c { fill: none; stroke: #fffbe0; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 9 91; stroke-dashoffset: 109; filter: drop-shadow(0 0 7px #fff3a0); animation: sparkRun .5s ease-in-out forwards, wireOut .25s ease-in 1.28s forwards; }
-.wa, .ca { animation-delay: .05s, 1.3s; }
-.wj, .cj { animation-delay: .42s, 1.3s; }
-.wi, .ci { animation-delay: .78s, 1.3s; }
-.wi { animation-duration: .28s, .35s; }
-.ci { animation-duration: .28s, .25s; }
-.xl-splash-wires .wdot { fill: #F3D100; opacity: 0; transform: scale(0); transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 0 6px rgba(243,209,0,.95)) drop-shadow(0 0 16px rgba(243,209,0,.6)); animation: dotPop .3s cubic-bezier(.3,1.6,.5,1) .98s forwards, wireOut .3s ease-in 1.32s forwards; }
-.xl-splash-logo { position: relative; z-index: 2; display: block; width: 100%; border-radius: 22%; box-shadow: 0 18px 60px rgba(0,0,0,.55), 0 0 46px rgba(243,209,0,.25); opacity: 0; transform: scale(.9); animation: logoOn .55s cubic-bezier(.2,1.1,.35,1) 1.18s forwards; }
-.xl-splash.out .xl-splash-logo { animation: splashLogoOut .6s ease-in both; }
+.xl-splash-glow { position: absolute; width: min(88vw, 430px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(243,209,0,.28), rgba(243,209,0,.07) 45%, rgba(243,209,0,0) 68%); opacity: 0; animation: splashGlowIn .9s ease-out .55s forwards, splashGlowPulse 1.4s ease-in-out 1.55s both; }
+.xl-splash-mark { position: relative; width: min(58vw, 240px); }
+.xl-splash-logo { display: block; width: 100%; border-radius: 22%; box-shadow: 0 18px 60px rgba(0,0,0,.5), 0 0 40px rgba(243,209,0,.18); clip-path: inset(0 100% 0 0 round 22%); animation: splashRise 1s cubic-bezier(.2,.9,.3,1) both, splashWipe 1.05s cubic-bezier(.55,.05,.35,1) .35s forwards; }
+.xl-splash-beam { position: absolute; top: -8%; bottom: -8%; left: 0; width: 22%; z-index: 2; background: linear-gradient(105deg, transparent, rgba(255,244,200,.8) 42%, rgba(255,250,225,.95) 50%, rgba(255,244,200,.8) 58%, transparent); transform: translateX(-140%) skewX(-8deg); opacity: 0; animation: splashBeam 1.05s cubic-bezier(.55,.05,.35,1) .35s both; }
+.xl-splash-mark::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: 22%; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%); transform: translateX(-130%); animation: splashSheen .6s ease-in-out 1.65s both; }
+.xl-splash.out .xl-splash-logo { animation: splashLogoOut .6s ease-in both; clip-path: inset(0 0 0 0 round 22%); }
 .xl-splash.out .xl-splash-glow { animation: splashFade .6s ease-in both; }
-@keyframes wireDraw { to { stroke-dashoffset: 0; } }
-@keyframes sparkRun { to { stroke-dashoffset: 0; } }
-@keyframes wireOut { to { opacity: 0; } }
-@keyframes dotPop { 0% { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.35); } 100% { opacity: 1; transform: scale(1); } }
-@keyframes logoOn { 0% { opacity: 0; transform: scale(.9); } 100% { opacity: 1; transform: scale(1); } }
+.xl-splash.out .xl-splash-beam, .xl-splash.out .xl-splash-mark::before { animation: none; opacity: 0; }
+@keyframes splashRise { 0% { opacity: 0; transform: translateY(14px) scale(.96); filter: blur(5px); } 45% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
+@keyframes splashWipe { to { clip-path: inset(0 0 0 0 round 22%); } }
+@keyframes splashBeam { 0% { transform: translateX(-140%) skewX(-8deg); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(560%) skewX(-8deg); opacity: 0; } }
+@keyframes splashSheen { 0% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
 @keyframes splashGlowIn { to { opacity: 1; } }
-@keyframes splashGlowPulse { 0% { opacity: 1; transform: scale(1); } 100% { opacity: .55; transform: scale(1.08); } }
+@keyframes splashGlowPulse { 0% { opacity: 1; transform: scale(1); } 100% { opacity: .5; transform: scale(1.07); } }
 @keyframes splashFade { to { opacity: 0; } }
-@keyframes splashLogoOut { to { opacity: 0; transform: scale(1.07); } }
+@keyframes splashLogoOut { to { opacity: 0; transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) {
-  .xl-splash-wires { display: none; }
-  .xl-splash-logo { animation: none; opacity: 1; transform: none; }
-  .xl-splash-glow { animation: none; opacity: .35; }
+  .xl-splash-logo { animation: none; clip-path: none; }
+  .xl-splash-beam, .xl-splash-mark::before { display: none; }
+  .xl-splash-glow { animation: none; opacity: .3; }
   .xl-splash.out, .xl-splash.out .xl-splash-logo, .xl-splash.out .xl-splash-glow { animation: splashFade .35s ease-in both; }
 }
