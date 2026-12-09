@@ -315,8 +315,31 @@ function Splash() {
         </div>
     </div>;
 }
+// Bump on every deploy. The app fetches itself with no-store and reloads when a newer build is live,
+// so phones (Safari cache / home-screen icon) pick up new versions within seconds of opening.
+const BUILD = 'aji-build-20261210d';
+function useSelfUpdate() {
+    useEffect(() => {
+        let stop = false;
+        const check = async () => {
+            try {
+                const r = await fetch('index.html?v=' + Date.now(), { cache: 'no-store' });
+                const tx = await r.text();
+                const m = tx.match(/aji-build-[a-z0-9]+/);
+                if (m && m[0] !== BUILD && !stop && sessionStorage.getItem('xl-sw-reloaded') !== m[0]) {
+                    sessionStorage.setItem('xl-sw-reloaded', m[0]);
+                    location.reload();
+                }
+            } catch { /* offline or blocked: keep the current build */ }
+        };
+        const t = setTimeout(check, 4000);
+        const iv = setInterval(check, 15 * 60 * 1000);
+        return () => { stop = true; clearTimeout(t); clearInterval(iv); };
+    }, []);
+}
 export function App() {
     const [session, setSession] = useState<Session | null | undefined>(undefined);
+    useSelfUpdate();
     useEffect(() => {
         sb.auth.getSession().then(({ data }) => setSession(data.session));
         const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
