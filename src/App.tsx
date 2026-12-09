@@ -324,32 +324,10 @@ function Splash() {
 }
 // Bump on every deploy. The app fetches itself with no-store and reloads when a newer build is live,
 // so phones (Safari cache / home-screen icon) pick up new versions within seconds of opening.
-const BUILD = 'aji-build-20261210j';
-function useSelfUpdate() {
-    useEffect(() => {
-        let stop = false;
-        const check = async () => {
-            try {
-                const r = await fetch('version.json?v=' + Date.now(), { cache: 'no-store' });
-                const j = await r.json();
-                const b = j && j.build;
-                if (b && b !== BUILD && !stop && sessionStorage.getItem('xl-sw-reloaded') !== b) {
-                    sessionStorage.setItem('xl-sw-reloaded', b);
-                    location.reload();
-                }
-            } catch { /* offline or blocked: keep the current build */ }
-        };
-        const t = setTimeout(check, 4000);
-        const iv = setInterval(check, 15 * 60 * 1000);
-        // iOS resumes suspended tabs without reloading: check when he comes back to the tab
-        const onVis = () => { if (document.visibilityState === 'visible') check(); };
-        document.addEventListener('visibilitychange', onVis);
-        return () => { stop = true; clearTimeout(t); clearInterval(iv); document.removeEventListener('visibilitychange', onVis); };
-    }, []);
-}
+// Self-update/auto-reload removed: it could reload the page under the user on iOS.
+// The app updates on normal opens; GitHub Pages caches index.html for at most 10 minutes.
 export function App() {
     const [session, setSession] = useState<Session | null | undefined>(undefined);
-    useSelfUpdate();
     useEffect(() => {
         sb.auth.getSession().then(({ data }) => setSession(data.session));
         const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
