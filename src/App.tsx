@@ -285,6 +285,21 @@ export function migrateForms(raw: any): any {
     const legacy = f.legacy || { v: f.v || 1, list: f.list || [], edits: f.edits || {}, over: f.over || {}, names: src, lost: lostIdx };
     return { v: 2, list, edits, over, names: SHEETS.map((x: any) => x.name), legacy };
 }
+// Intro splash: AJi logo alone, big, with a soft glow. Shown once per app open; CSS-only motion.
+function Splash() {
+    const [phase, setPhase] = useState<'in' | 'out' | 'gone'>('in');
+    useEffect(() => {
+        const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const t1 = setTimeout(() => setPhase('out'), rm ? 700 : 1900);
+        const t2 = setTimeout(() => setPhase('gone'), rm ? 1100 : 2550);
+        return () => { clearTimeout(t1); clearTimeout(t2); };
+    }, []);
+    if (phase === 'gone') return null;
+    return <div className={`xl-splash ${phase}`} aria-hidden="true">
+        <div className="xl-splash-glow" />
+        <img className="xl-splash-logo" src={ajiLogo} alt="" />
+    </div>;
+}
 export function App() {
     const [session, setSession] = useState<Session | null | undefined>(undefined);
     useEffect(() => {
@@ -292,6 +307,8 @@ export function App() {
         const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
         return () => data.subscription.unsubscribe();
     }, []);
-    if (session === undefined) return <div className="xl-app"><p className="xl-saved">…</p></div>;
-    return <div className="xl-card">{session ? <Main key={session.user.id} session={session} /> : <Auth />}</div>;
+    const body = session === undefined
+        ? <div className="xl-app"><p className="xl-saved">…</p></div>
+        : <div className="xl-card">{session ? <Main key={session.user.id} session={session} /> : <Auth />}</div>;
+    return <><Splash />{body}</>;
 }
