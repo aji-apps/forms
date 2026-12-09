@@ -176,7 +176,3 @@ body, .xl-card { background: #fffdf2; }
 /* Splash video mode (Muse clip) */
 .xl-splash.vid { background: #000; }
 .xl-splash-video { display: block; width: min(72vw, 320px); height: auto; }
-
-/* Splash sound: tap-to-unmute when autoplay audio is blocked (iOS) */
-.xl-splash-sound { position: absolute; bottom: 22px; inset-inline-end: 22px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(243,209,0,.45); background: rgba(20,20,20,.6); color: #f3d100; font-size: 19px; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: .85; }
-.xl-splash-sound:active { transform: scale(.94); }
