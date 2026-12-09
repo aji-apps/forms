@@ -152,7 +152,7 @@ function Main({ session }: { session: Session }) {
             const { data } = await sb.storage.from(BUCKET).list(`${uid}/${cur.id}`, { sortBy: { column: 'name', order: 'asc' } });
             const fl: AttFile[] = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder').map(f => ({ name: f.name, path: `${uid}/${cur.id}/${f.name}`, img: /\.(jpe?g|png|gif|webp)$/i.test(f.name) }));
             const bytes = await buildPdf(cur.forms.list, all, over, fl, setBusy);
-            downloadPdf(bytes, `أمر-عمل-${cur.number.replace(/[^\w\u0600-\u06FF-]+/g, '_')}.pdf`);
+            { const base = String(cur.number || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120) || 'أمر عمل'; downloadPdf(bytes, base + '.pdf'); }
             setNote('تم تجهيز الـ PDF ✓ (النماذج + ' + fl.length + ' مرفق)');
         } catch (e: any) { setNote('تعذر تجهيز الـ PDF: ' + (e?.message || e)); }
         setBusy('');
