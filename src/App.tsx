@@ -285,19 +285,34 @@ export function migrateForms(raw: any): any {
     const legacy = f.legacy || { v: f.v || 1, list: f.list || [], edits: f.edits || {}, over: f.over || {}, names: src, lost: lostIdx };
     return { v: 2, list, edits, over, names: SHEETS.map((x: any) => x.name), legacy };
 }
-// Intro splash: AJi logo alone, big, with a soft glow. Shown once per app open; CSS-only motion.
+// Intro splash: an electric current traces the AJi letters wire-style, then the logo powers on.
+// Shown once per app open; CSS-only motion (no libs, no video).
+const WIRE_A = 'M176,344 L216,202 L252,344 M192,290 L240,290';
+const WIRE_J = 'M300,202 L300,305 Q300,344 272,344 Q250,344 247,320';
+const WIRE_I = 'M364,252 L364,322';
 function Splash() {
     const [phase, setPhase] = useState<'in' | 'out' | 'gone'>('in');
     useEffect(() => {
         const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const t1 = setTimeout(() => setPhase('out'), rm ? 700 : 1900);
-        const t2 = setTimeout(() => setPhase('gone'), rm ? 1100 : 2550);
+        const t1 = setTimeout(() => setPhase('out'), rm ? 700 : 2200);
+        const t2 = setTimeout(() => setPhase('gone'), rm ? 1100 : 2850);
         return () => { clearTimeout(t1); clearTimeout(t2); };
     }, []);
     if (phase === 'gone') return null;
     return <div className={`xl-splash ${phase}`} aria-hidden="true">
         <div className="xl-splash-glow" />
-        <img className="xl-splash-logo" src={ajiLogo} alt="" />
+        <div className="xl-splash-mark">
+            <svg className="xl-splash-wires" viewBox="0 0 558 558" aria-hidden="true">
+                <path className="w wa" d={WIRE_A} pathLength={100} />
+                <path className="w wj" d={WIRE_J} pathLength={100} />
+                <path className="w wi" d={WIRE_I} pathLength={100} />
+                <path className="c ca" d={WIRE_A} pathLength={100} />
+                <path className="c cj" d={WIRE_J} pathLength={100} />
+                <path className="c ci" d={WIRE_I} pathLength={100} />
+                <circle className="wdot" cx="364" cy="208" r="14" />
+            </svg>
+            <img className="xl-splash-logo" src={ajiLogo} alt="" />
+        </div>
     </div>;
 }
 export function App() {
