@@ -19,6 +19,10 @@ const errAr = (m: string) => {
     return 'حصلت مشكلة: ' + m;
 };
 
+function CopyrightNotice() {
+    return <p className="xl-copyright" style={{position:"relative",zIndex:1,marginBlockStart:8,textAlign:"left",color:"#f5df87",fontSize:10,lineHeight:1.4}}><bdi dir="ltr" style={{display:"inline-block"}}>© 2026 Abdelrhman Wageh</bdi></p>;
+}
+
 function Auth() {
     const [mode, setMode] = useState<'in' | 'up'>('in');
     const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
@@ -31,7 +35,7 @@ function Auth() {
         else if (mode === 'up' && !r.data.session) setErr('تم إنشاء الحساب. سجّل الدخول.');
     };
     return <div className="xl-app">
-        <header className="xl-hero"><span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span><img className="xl-logo" src={ajiLogo} alt="AJi" /><h1>{mode === 'in' ? 'تسجيل الدخول' : 'إنشاء حساب'}</h1><p>كل مستخدم بيشوف شغله هو بس</p></header>
+        <header className="xl-hero"><span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span><img className="xl-logo" src={ajiLogo} alt="AJi" /><h1>{mode === 'in' ? 'تسجيل الدخول' : 'إنشاء حساب'}</h1><p>كل مستخدم بيشوف شغله هو بس</p><CopyrightNotice /></header>
         <form className="xl-authf" onSubmit={go}>
             <label className="xl-sel"><span>الإيميل</span><input className="xl-name" type="email" dir="ltr" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
             <label className="xl-sel"><span>كلمة السر</span><input className="xl-name" type="password" dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={6} value={pw} onChange={e => setPw(e.target.value)} /></label>
@@ -169,6 +173,7 @@ function Main({ session }: { session: Session }) {
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
             <h1>{attOpen ? 'المرفقات' : open !== null ? SHEETS[open].name : (cur ? `أمر العمل ${cur.number}` : 'نماذج أوامر العمل')}</h1>
             {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختار رقم أمر العمل أو ضيف واحد جديد'}</p>}
+            {open === null && !attOpen && !cur && <CopyrightNotice />}
         </header>
         <div className="xl-user"><span dir="ltr">{session.user.email}</span><button type="button" className="xl-pill ghost" onClick={async () => { await Promise.all(Object.keys(latest.current).map(flush)); await sb.auth.signOut(); }}>خروج</button></div>
 
