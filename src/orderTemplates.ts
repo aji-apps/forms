@@ -1,7 +1,8 @@
 import SHEETS from './sheets.json';
 import PRIOR_TEMPLATE_SHEETS from './sheets-legacy.json';
 import DEC24_TEMPLATE_SHEETS from './sheets-20261224.json';
-import type { Sheet } from './Sheet';
+import checkboxDefaults from './checkboxDefaults.json';
+import type { Edits, Sheet } from './Sheet';
 import type { Links } from './orderFields';
 
 export const CURRENT_TEMPLATE_REVISION = 2026122402;
@@ -23,6 +24,20 @@ export function templateSheets(forms?: Catalog): Sheet[] {
         if (!sheet) throw new Error('Missing saved template: ' + ref.orig);
         return sheet;
     }));
+}
+
+// Only seed new selections. Existing forms store their own choices, including
+// explicitly cleared boxes. Match the workbook coordinates to the pinned sheet.
+export function seedCheckboxDefaults(edits: Record<string, Edits>, index: number, sheet: Sheet): Record<string, Edits> {
+    const keys = (checkboxDefaults as Record<string, string[]>)[sheet.orig];
+    if (edits[index] !== undefined || !keys?.length) return edits;
+    const marks = new Set(keys);
+    const entries: Edits = {};
+    for (const c of sheet.cells) {
+        const key = `${c.c + sheet.c0},${c.r + sheet.r0}`;
+        if (c.i === 'k' && marks.has(key)) entries[key] = '1';
+    }
+    return Object.keys(entries).length ? { ...edits, [index]: entries } : edits;
 }
 
 // The Additional Measurement form is a rename, not another copy of old work.

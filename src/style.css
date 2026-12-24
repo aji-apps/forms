@@ -60,6 +60,7 @@ body { background: var(--ds-page); }
 .xl-entry-hint .xl-in:not([readonly]):not(:focus) { box-shadow: inset 0 -1px 0 #739b8e; }
 .xl-in { width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; border: 0; background: transparent; font: inherit; color: #1f3a8a; font-weight: inherit; text-align: inherit; padding: 0; margin: 0; resize: none; outline: none; }
 .xl-in:focus { background: #fff8d6; box-shadow: inset 0 0 0 2px var(--ds-teal); }
+.xl-in.xl-meter-qty { display: block; appearance: none; text-align: center; }
 .xl-tick { width: 100%; height: 100%; min-height: 20px; border: 0; background: transparent; color: #2e7d32; font-size: 1.4em; line-height: 1; cursor: pointer; padding: 0; }
 .xl-meter-box { display: inline-grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 1.6px solid #315a43; border-radius: 2px; background: #fff; color: #2e7d32; font: 700 14px/1 sans-serif; vertical-align: middle; }
 .xl-tick:focus-visible .xl-meter-box { outline: 2px solid #725c00; outline-offset: 1px; }

@@ -8,6 +8,21 @@ export { SHEETS };
 export type Sheet = (typeof SHEETS)[number];
 type Cell = any;
 
+// The approved measurement grid uses row 12 as the text reference (B12:V20).
+// Resolve it at render time so orders that already use this form get the same
+// display correction without changing their saved values or pinned template data.
+export function cellStyleForSheet(sh: Sheet) {
+    const measurement = (c: Cell) => c.i === 'x' && c.c + sh.c0 >= 2 && c.c + sh.c0 <= 22 && c.r + sh.r0 >= 12 && c.r + sh.r0 <= 20;
+    const first = sh.orig === 'نموذج القياس المعتمد' && sh.cells.find(c => c.r + sh.r0 === 12 && measurement(c));
+    const text = first && sh.styles[first.s];
+    return (c: Cell) => {
+        const st = sh.styles[c.s];
+        if (!text || !measurement(c)) return st;
+        const { fc, ff, fs, fb, fi, fu, ha, va } = text;
+        return { ...st, fc, ff, fs, fb, fi, fu, ha, va };
+    };
+}
+
 // Hide only the template's grey input shading, not static headings or green tick cells.
 // Three choices in the meter-type row need visible empty checkbox marks.
 const meterLabels: Record<string, string> = { '3,4': 'عداد إلكتروني', '4,4': 'عداد ذكي', '6,4': 'عداد محول تيار' };
@@ -240,9 +255,13 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems, targ
         });
     };
 
+    const cellStyle = cellStyleForSheet(sh);
     const render = (c: Cell) => {
-        const st: any = sh.styles[c.s];
+        const st: any = cellStyle(c);
         const key = `${c.c + sh.c0},${c.r + sh.r0}`;
+        const col = c.c + sh.c0, row = c.r + sh.r0;
+        // This sheet's three quantity columns take one line, unlike its descriptions and remarks.
+        const meterQty = sh.orig === 'صحيفة قياس للعدادات' && c.i === 'x' && row >= 7 && row <= 31 && (col === 3 || col === 7 || col === 9);
         const hideGrey = hidesInputGrey(c.i, st.bg);
         const css: any = {
             background: hideGrey ? undefined : st.bg || undefined,
@@ -271,6 +290,7 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems, targ
             const common = { value: val, readOnly: !!targets[key], title: targets[key] ? `من بيانات أمر العمل: ${targets[key]}` : undefined, onChange: (e: any) => { if (!targets[key]) setCell(key, e.target.value); }, className: 'xl-in' };
             const vv = c.i === 'd' && edits[key] === undefined ? dmy(val) : val;
             inner = print ? <div className={(c.i === 'd' || c.i === 'h') ? 'xl-in xl-nw' : 'xl-in'} style={{ whiteSpace: 'pre-wrap' }}>{c.i === 'd' && edits[key] === undefined ? dmy(val) : val}</div> : (c.i === 'd' || c.i === 'h') ? <input type="text" inputMode="numeric" {...common} value={vv} dir="ltr" /> :
+                meterQty ? <input type="text" {...common} className="xl-in xl-meter-qty" dir="auto" /> :
                 (st.wr || sh.rh.length && c.rs > 1) ? <textarea {...common} dir="auto" /> : <input type="text" {...common} dir="auto" />;
         } else {
             let t = ev.get(si, c.c + sh.c0, c.r + sh.r0);
@@ -283,7 +303,7 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems, targ
         if (sign) inner = null;
         const raw = inner;
         let content: React.ReactNode = inner;
-        content = <div className="xl-box" style={{ ...(c.i || sign ? { height: Math.max(0, spanH - 1) } : { minHeight: Math.max(0, spanH - 1) }), justifyContent: signatures[key] || st.va === 'center' ? 'center' : st.va === 'top' ? 'flex-start' : 'flex-end' }}><div style={{ width: '100%' }}>{inner}</div></div>;
+        content = <div className="xl-box" style={{ ...(c.i || sign ? { height: Math.max(0, spanH - 1) } : { minHeight: Math.max(0, spanH - 1) }), justifyContent: signatures[key] || st.va === 'center' ? 'center' : st.va === 'top' ? 'flex-start' : 'flex-end' }}><div style={{ width: '100%', height: meterQty && !print ? '100%' : undefined }}>{inner}</div></div>;
         if (st.rot === 90) content = <div className="xl-box rot" style={{ height: Math.max(0, spanH - 1), justifyContent: 'center', alignItems: 'center' }} data-rot="1"><div style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{raw}</div></div>;
         return <td key={key} rowSpan={c.rs > 1 ? c.rs : undefined} colSpan={c.cs > 1 ? c.cs : undefined} className={c.i ? 'xl-input' + (!print && hideGrey && !targetLabel ? ' xl-entry-hint' : '') : undefined} style={css}>{content}</td>;
     };

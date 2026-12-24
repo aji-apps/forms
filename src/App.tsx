@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
 import type { Sheet } from './Sheet';
-import { availableAdditions, CURRENT_TEMPLATE_REVISION, templateSheets } from './orderTemplates';
+import { availableAdditions, CURRENT_TEMPLATE_REVISION, seedCheckboxDefaults, templateSheets } from './orderTemplates';
 import { ajiLogo } from './imgs';
 import { introVideoSrc } from './introVideo';
 import { sb, Order, AttFile, BUCKET } from './supabase';
@@ -151,7 +151,10 @@ function Main({ session }: { session: Session }) {
         if (!cur) return;
         const existing = sheets.findIndex(s => s.orig === template.orig);
         if (existing >= 0) {
-            patchList(l => l.includes(existing) ? l : [...l, existing]);
+            update(cur.id, o => o.forms.list.includes(existing) ? o : { ...o, forms: { ...o.forms,
+                list: [...o.forms.list, existing],
+                edits: seedCheckboxDefaults(o.forms.edits, existing, sheets[existing]),
+            } });
             return;
         }
         let currentLinks;
@@ -163,13 +166,23 @@ function Main({ session }: { session: Session }) {
             const ownLinks = currentLinks[template.orig];
             return { ...o, forms: { ...o.forms,
                 list: [...o.forms.list, pinned.length],
+                edits: seedCheckboxDefaults(o.forms.edits, pinned.length, template),
                 names: [...pinned.map(s => s.name), template.name],
                 addedTemplates: [...o.forms.addedTemplates ?? [], { revision: CURRENT_TEMPLATE_REVISION, orig: template.orig, referenceLinks: currentLinks }],
                 ...(ownLinks ? { links: { ...o.forms.links, [template.orig]: ownLinks } } : {}),
             } };
         });
     };
-    const patchList = (f: (l: number[]) => number[]) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, list: f(o.forms.list) } }));
+    const removeForm = (index: number) => cur && update(cur.id, o => {
+        if (!o.forms.list.includes(index)) return o;
+        const edits = o.forms.edits;
+        // A selected form with no edits is still a previously selected form.
+        // Keep that state when removing it so re-adding never fills empty choices.
+        return { ...o, forms: { ...o.forms,
+            list: o.forms.list.filter(i => i !== index),
+            edits: edits[index] === undefined ? { ...edits, [index]: {} } : edits,
+        } };
+    });
 
     const addOrder = async (number: string, details: Details) => {
         if (creatingLock.current) return;
@@ -296,7 +309,7 @@ function Main({ session }: { session: Session }) {
                         <h3>نماذج أمر العمل <em>{cur.forms.list.length}</em></h3>
                         <ul>
                             {cur.forms.list.map(i => <li key={i}>
-                                <button type="button" className="xl-trash" aria-label={`حذف ${sheets[i].name}`} onClick={() => patchList(l => l.filter(x => x !== i))}>
+                                <button type="button" className="xl-trash" aria-label={`حذف ${sheets[i].name}`} onClick={() => removeForm(i)}>
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z" /></svg>
                                 </button>
                                 <span>{sheets[i].name}</span>

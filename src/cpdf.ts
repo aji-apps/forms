@@ -1,7 +1,7 @@
 // رسم صفحة النموذج على canvas مباشرة من بيانات الشيت (من غير الاعتماد على تخطيط المتصفح)
 // علشان يطلع نفس الشكل على الايفون والكمبيوتر.
 import { SHEETS, Edits, Item, makeEval, fontFamily, dmy } from './Sheet';
-import { hidesInputGrey, meterCheckbox } from './Sheet';
+import { cellStyleForSheet, hidesInputGrey, meterCheckbox } from './Sheet';
 import type { Sheet } from './Sheet';
 import { signatureBox } from './orderFields';
 import type { ReferenceEdits, Signatures } from './orderFields';
@@ -59,8 +59,9 @@ export async function renderFormCanvas(si: number, all: Edits[], items: Item[], 
     sh.cells.forEach((c: any) => { grid[c.r].push(c); });
     grid.forEach(r => r.sort((a, b) => a.c - b.c));
     const info = new Map<any, any>();
+    const cellStyle = cellStyleForSheet(sh);
     sh.cells.forEach((c: any) => {
-        const st = sh.styles[c.s];
+        const st = cellStyle(c);
         const key = `${c.c + sh.c0},${c.r + sh.r0}`;
         let text = '', color = st.fc || '#000', tick = false, input = !!c.i;
         if (c.i === 'k') { tick = true; text = edits[key] === '1' ? '✓' : ''; color = '#2e7d32'; }
