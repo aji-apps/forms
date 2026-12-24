@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import SHEETS from './sheets.json';
 import { IMG, ajiLogo } from './imgs';
 import { signatureBox } from './orderFields';
-import type { SignatureAdjustment, Signatures } from './orderFields';
+import type { ReferenceEdits, SignatureAdjustment, Signatures } from './orderFields';
 
 export { SHEETS };
 export type Sheet = (typeof SHEETS)[number];
@@ -22,7 +22,7 @@ const colNum = (s: string) => s.split('').reduce((a, ch) => a * 26 + ch.charCode
 export function dmy(v: string) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : v; }
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export function makeEval(all: Edits[], sheets: Sheet[] = SHEETS) {
+export function makeEval(all: Edits[], sheets: Sheet[] = SHEETS, referenceEdits: ReferenceEdits = {}) {
     const byName: Record<string, number> = {};
     sheets.forEach((s, i) => { byName[s.orig] = i; });
     const index: Record<string, Cell>[] = sheets.map(s => {
@@ -44,7 +44,9 @@ export function makeEval(all: Edits[], sheets: Sheet[] = SHEETS) {
         if (ref) {
             const sj = ref[1] !== undefined ? byName[ref[1]] : si;
             if (sj === undefined) return '';
-            const rv = get(sj, colNum(ref[2]), parseInt(ref[3], 10), depth);
+            const col = colNum(ref[2]), row = parseInt(ref[3], 10);
+            const override = ref[1] !== undefined ? referenceEdits[ref[1]]?.[`${col},${row}`] : undefined;
+            const rv = override ?? get(sj, col, row, depth);
             if (rv === '' && !f.includes(':')) { const tc = index[sj][`${colNum(ref[2])},${parseInt(ref[3], 10)}`]; if (!tc || !tc.nf) return '0'; }
             return rv;
         }
@@ -147,13 +149,13 @@ export function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, 
 }
 
 type Att = { id: string; name: string; url: string; img: boolean };
-export function SheetView({ si, all, setEdits, print, items = [], setItems, targets = {}, signatures = {}, setAutoSignature, sheets = SHEETS }: {
+export function SheetView({ si, all, setEdits, print, items = [], setItems, targets = {}, signatures = {}, setAutoSignature, sheets = SHEETS, referenceEdits }: {
     si: number; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; items?: Item[];
     setItems?: (f: (p: Item[]) => Item[]) => void; targets?: Record<string, string>;
-    signatures?: Signatures; setAutoSignature?: (key: string, patch: SignatureAdjustment) => void; sheets?: Sheet[];
+    signatures?: Signatures; setAutoSignature?: (key: string, patch: SignatureAdjustment) => void; sheets?: Sheet[]; referenceEdits?: ReferenceEdits;
 }) {
     const sh: Sheet = sheets[si];
-    const ev = makeEval(all, sheets);
+    const ev = makeEval(all, sheets, referenceEdits);
     const edits = all[si];
     const totalW = sh.cw.reduce((a: number, b: number) => a + b, 0);
     const totalH = sh.rh.reduce((a: number, b: number) => a + b, 0);

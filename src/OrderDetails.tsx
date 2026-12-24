@@ -30,13 +30,13 @@ export function OrderDetails({ number, value, busy, editing, onSave }: {
     </div>;
     return <form ref={section} className="wo-details" onSubmit={e => {
         e.preventDefault(); if (busy || !name.trim()) return;
-        const date = normalDate(draft.startDate || '');
+        const date = editing && draft.startDate === value.startDate ? value.startDate : normalDate(draft.startDate || '');
         if (date === null) { setError('أدخل تاريخًا صحيحًا بصيغة اليوم/الشهر/السنة، أو اختره من التقويم.'); return; }
         setError('');
-        const kind = normalWorkType(draft.kind || '');
+        const kind = editing && draft.kind === value.kind ? value.kind : normalWorkType(draft.kind || '');
         if (kind === null) { setTypeError(true); typeInput.current?.focus(); return; }
         setTypeError(false);
-        const saved = Object.fromEntries(Object.entries(draft).map(([f, v]) => [f, v.trim()])) as Details;
+        const saved = Object.fromEntries(Object.entries(draft).map(([f, v]) => [f, editing && v === value[f as keyof Details] ? v : v.trim()])) as Details;
         onSave(name.trim(), { ...saved, startDate: date, kind });
     }}>
         <div className="wo-title"><h2>{editing ? 'بيانات أمر العمل' : 'أمر عمل جديد'}</h2><p>أدخل البيانات مرة واحدة. ستُملأ الحقول المرتبطة في النماذج تلقائيًا.</p></div>

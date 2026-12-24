@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
 import type { Sheet } from './Sheet';
-import PRIOR_TEMPLATE_SHEETS from './sheets-legacy.json';
-import DEC24_TEMPLATE_SHEETS from './sheets-20261224.json';
+import { availableAdditions, CURRENT_TEMPLATE_REVISION, templateSheets } from './orderTemplates';
 import { ajiLogo } from './imgs';
 import { introVideoSrc } from './introVideo';
 import { sb, Order, AttFile, BUCKET } from './supabase';
@@ -64,13 +63,6 @@ async function compress(f: File): Promise<{ blob: Blob; name: string }> {
         return { blob, name: f.name.replace(/\.[^.]+$/, '') + '.jpg' };
     } catch { return { blob: f, name: f.name }; }
 }
-const DEC24_TEMPLATE_REVISION = 20261224;
-const CURRENT_TEMPLATE_REVISION = 2026122402;
-const templateSheets = (forms?: { templateRevision?: number }): Sheet[] => {
-    if (forms?.templateRevision === CURRENT_TEMPLATE_REVISION) return SHEETS;
-    if (forms?.templateRevision === DEC24_TEMPLATE_REVISION) return DEC24_TEMPLATE_SHEETS as Sheet[];
-    return PRIOR_TEMPLATE_SHEETS as Sheet[];
-};
 const safe = (n: string) => n.replace(/[^\w.\-\u0600-\u06FF]+/g, '_');
 
 function Main({ session }: { session: Session }) {
@@ -87,12 +79,14 @@ function Main({ session }: { session: Session }) {
     const [q, setQ] = useState('');
     const [confirmDel, setConfirmDel] = useState(false);
     const [status, setStatus] = useState('');
+    const [saveFailures, setSaveFailures] = useState<Record<string, boolean>>({});
     const [files, setFiles] = useState<AttFile[]>([]);
     const [busy, setBusy] = useState('');
     const [note, setNote] = useState('');
     const fileRef = useRef<HTMLInputElement>(null);
     const timers = useRef<Record<string, any>>({});
     const latest = useRef<Record<string, Order>>({});
+    const saving = useRef<Record<string, Promise<boolean>>>({});
 
     const load = useCallback(async () => {
         const { data, error } = await sb.from('work_orders').select('id,number,forms,updated_at').order('created_at');
@@ -101,12 +95,28 @@ function Main({ session }: { session: Session }) {
     }, []);
     useEffect(() => { load(); }, [load]);
 
-    const flush = useCallback(async (id: string) => {
-        const o = latest.current[id]; if (!o) return;
+    const flush = useCallback((id: string): Promise<boolean> => {
+        const o = latest.current[id];
+        if (!o) return saving.current[id] ?? Promise.resolve(true);
         delete latest.current[id];
         setStatus('جاري الحفظ…');
-        const { error } = await sb.from('work_orders').update({ number: o.number, forms: o.forms, updated_at: new Date().toISOString() }).eq('id', id);
-        setStatus(error ? 'تعذر الحفظ، تأكد من الاتصال' : 'تم الحفظ ✓');
+        // The row contains the whole form set. Send writes in order so an earlier
+        // save cannot arrive after a newer form addition or a details edit.
+        const task = (saving.current[id] ?? Promise.resolve(true)).then(async () => {
+            let ok = false;
+            try {
+                const { data, error } = await sb.from('work_orders').update({ number: o.number, forms: o.forms, updated_at: new Date().toISOString() }).eq('id', id).select('id').maybeSingle();
+                ok = !error && data?.id === id;
+            } catch { /* A failed save is kept in memory for retry. */ }
+            if (saving.current[id] !== task) return ok;
+            delete saving.current[id];
+            if (!ok && !latest.current[id]) latest.current[id] = o;
+            setSaveFailures(f => ({ ...f, [id]: !ok }));
+            setStatus(ok ? (latest.current[id] ? '…' : 'تم الحفظ ✓') : 'تعذر الحفظ، تأكد من الاتصال');
+            return ok;
+        });
+        saving.current[id] = task;
+        return task;
     }, []);
     useEffect(() => {
         const h = () => { if (document.visibilityState === 'hidden') Object.keys(latest.current).forEach(flush); };
@@ -119,12 +129,13 @@ function Main({ session }: { session: Session }) {
     const update = (id: string, f: (o: Order) => Order) => {
         setOrders(os => (os || []).map(o => {
             if (o.id !== id) return o;
-            const n = f(o); latest.current[id] = n;
+            const n = f(o); if (n === o) return o;
+            latest.current[id] = n;
             clearTimeout(timers.current[id]); timers.current[id] = setTimeout(() => flush(id), 700); setStatus('…');
             return n;
         }));
     };
-    const { all, signatures, linked } = resolvedOrder(cur, sheets);
+    const { all, signatures, linked, referenceEdits } = resolvedOrder(cur, sheets);
     const setEdits = (i: number) => (f: (p: Edits) => Edits) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, edits: { ...o.forms.edits, [i]: f(o.forms.edits[i] || {}) } } }));
     const over: Record<string, Item[]> = (cur?.forms as any)?.over || {};
     const setItemsFor = (i: number) => (f: (p: Item[]) => Item[]) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, over: { ...(o.forms as any).over, [i]: f(((o.forms as any).over || {})[i] || []) } } as any }));
@@ -134,6 +145,28 @@ function Main({ session }: { session: Session }) {
         update(cur.id, o => {
             const autoSign = o.forms.autoSign ?? {}, adjustments = autoSign[name] ?? {};
             return { ...o, forms: { ...o.forms, autoSign: { ...autoSign, [name]: { ...adjustments, [key]: { ...adjustments[key], ...patch } } } } };
+        });
+    };
+    const addForm = (template: Sheet) => {
+        if (!cur) return;
+        const existing = sheets.findIndex(s => s.orig === template.orig);
+        if (existing >= 0) {
+            patchList(l => l.includes(existing) ? l : [...l, existing]);
+            return;
+        }
+        let currentLinks;
+        try { currentLinks = configuredOrderLinks(); }
+        catch { setNote('تعذّر ربط النموذج الجديد. يُرجى مراجعة مسؤول البرنامج.'); return; }
+        update(cur.id, o => {
+            const pinned = templateSheets(o.forms);
+            if (!availableAdditions(pinned).some(s => s.orig === template.orig)) return o;
+            const ownLinks = currentLinks[template.orig];
+            return { ...o, forms: { ...o.forms,
+                list: [...o.forms.list, pinned.length],
+                names: [...pinned.map(s => s.name), template.name],
+                addedTemplates: [...o.forms.addedTemplates ?? [], { revision: CURRENT_TEMPLATE_REVISION, orig: template.orig, referenceLinks: currentLinks }],
+                ...(ownLinks ? { links: { ...o.forms.links, [template.orig]: ownLinks } } : {}),
+            } };
         });
     };
     const patchList = (f: (l: number[]) => number[]) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, list: f(o.forms.list) } }));
@@ -186,17 +219,18 @@ function Main({ session }: { session: Session }) {
     const exportAll = async () => {
         if (!cur) return; setNote(''); setBusy('جاري تجهيز الـ PDF…');
         try {
-            if (latest.current[cur.id]) await flush(cur.id);
+            if (latest.current[cur.id] || saving.current[cur.id]) await flush(cur.id);
             const { data } = await sb.storage.from(BUCKET).list(`${uid}/${cur.id}`, { sortBy: { column: 'name', order: 'asc' } });
             const fl: AttFile[] = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder').map(f => ({ name: f.name, path: `${uid}/${cur.id}/${f.name}`, img: /\.(jpe?g|png|gif|webp)$/i.test(f.name) }));
-            const bytes = await buildPdf(cur.forms.list, all, over, fl, setBusy, signatures, sheets);
+            const bytes = await buildPdf(cur.forms.list, all, over, fl, setBusy, signatures, sheets, referenceEdits);
             { const base = String(cur.number || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120) || 'أمر عمل'; downloadPdf(bytes, base + '.pdf'); }
             setNote('تم تجهيز الـ PDF ✓ (النماذج + ' + fl.length + ' مرفق)');
         } catch (e: any) { setNote('تعذر تجهيز الـ PDF: ' + (e?.message || e)); }
         setBusy('');
     };
 
-    const shown = sheets.map((s, i) => ({ s, i })).filter(({ s }) => s.name.includes(q.trim()));
+    const shown = [...sheets.map((s, i) => ({ s, i, fresh: false })),
+        ...availableAdditions(sheets).map(s => ({ s, i: -1, fresh: true }))].filter(({ s }) => s.name.includes(q.trim()));
     if (!orders) return <div className="xl-app"><p className="xl-saved">جارٍ التحميل…</p></div>;
     return <div className="xl-app">
         <header className="xl-hero">
@@ -208,7 +242,7 @@ function Main({ session }: { session: Session }) {
             {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختر رقم أمر العمل أو أضف أمر عمل جديدًا.'}</p>}
             {open === null && !attOpen && !cur && <CopyrightNotice />}
         </header>
-        <div className="xl-user"><span dir="ltr">{session.user.email}</span><button type="button" className="xl-pill ghost" onClick={async () => { await Promise.all(Object.keys(latest.current).map(flush)); await sb.auth.signOut(); }}>خروج</button></div>
+        <div className="xl-user"><span dir="ltr">{session.user.email}</span><button type="button" className="xl-pill ghost" onClick={async () => { const ids = new Set([...Object.keys(latest.current), ...Object.keys(saving.current)]); if ((await Promise.all([...ids].map(flush))).every(Boolean)) await sb.auth.signOut(); }}>خروج</button></div>
 
         {open === null && !attOpen && <>
             <div className="xl-box2">
@@ -221,9 +255,9 @@ function Main({ session }: { session: Session }) {
                 <button type="button" className="xl-add" disabled={creating} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : '+ أمر عمل جديد'}</button>
             </div>
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
-            {cur?.forms.linkConfigVersion && !adding && <div className="wo-actions">
-                <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'بيانات أمر العمل'}</button>
-                <span>تُملأ الحقول المرتبطة تلقائيًا.</span>
+            {cur && !adding && <div className="wo-actions">
+                <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'تعديل بيانات أمر العمل'}</button>
+                <span>{cur.forms.linkConfigVersion ? 'تتحدّث الحقول المرتبطة فقط.' : 'البيانات اليدوية في النماذج القديمة لا تتغيّر.'}</span>
             </div>}
             {cur && !adding && editingDetails && <OrderDetails key={cur.id} number={cur.number} value={cur.forms.details || {}} busy={false} editing onSave={(number, details) => {
                 update(cur.id, o => ({ ...o, number, forms: { ...o.forms, details } })); setEditingDetails(false);
@@ -248,11 +282,11 @@ function Main({ session }: { session: Session }) {
                         <h3>النماذج المتاحة</h3>
                         <input className="xl-name" placeholder="ابحث عن نموذج" value={q} onChange={e => setQ(e.target.value)} />
                         <ul>
-                            {shown.map(({ s, i }) => {
-                                const inT = cur.forms.list.includes(i);
-                                return <li key={i}>
-                                    <button type="button" className={inT ? 'xl-plus done' : 'xl-plus'} aria-label={`إضافة ${s.name}`} disabled={inT} onClick={() => patchList(l => [...l, i])}>{inT ? '✓' : '+'}</button>
-                                    <span>{s.name}</span>
+                            {shown.map(({ s, i, fresh }) => {
+                                const inT = !fresh && cur.forms.list.includes(i);
+                                return <li key={s.orig}>
+                                    <button type="button" className={inT ? 'xl-plus done' : 'xl-plus'} aria-label={`إضافة ${s.name}`} disabled={inT} onClick={() => addForm(s)}>{inT ? '✓' : '+'}</button>
+                                    <span>{s.name}{fresh && <small className="wo-new-template">جديد</small>}</span>
                                 </li>;
                             })}
                             {shown.length === 0 && <li className="xl-empty">لا توجد نتائج.</li>}
@@ -302,8 +336,9 @@ function Main({ session }: { session: Session }) {
             </figure>)}
         </section>}
 
-        {open !== null && cur && <SheetView key={open} si={open} all={all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} signatures={signatures[open]} setAutoSignature={setAutoSignFor(open)} sheets={sheets} targets={Object.fromEntries(Object.entries(linked[open]).map(([key, field]) => [key, fields[field!]]))} />}
+        {open !== null && cur && <SheetView key={open} si={open} all={all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} signatures={signatures[open]} setAutoSignature={setAutoSignFor(open)} sheets={sheets} referenceEdits={referenceEdits[open]} targets={Object.fromEntries(Object.entries(linked[open]).map(([key, field]) => [key, fields[field!]]))} />}
         {note && <p className="xl-warn" role="status">{note}</p>}
+        {cur && saveFailures[cur.id] && <button type="button" className="xl-pill" onClick={() => flush(cur.id)}>إعادة محاولة الحفظ</button>}
         <p className="xl-saved" role="status">{status}</p>
     </div>;
 }
@@ -318,7 +353,9 @@ export function migrateForms(raw: any): any {
     const src: string[] | null = f.names ? f.names : (f.v === 2 ? cur : OLD_NAMES);
     const map = (i: number) => { const n = src && src[i] != null ? cur.indexOf(nk(src[i])) : -1; return n; };
     const same = f.v === 2 && (!f.names || f.names.join('|') === sheets.map((x: any) => x.name).join('|'));
-    if (same) { const ed: any = JSON.parse(JSON.stringify(f.edits || {})); for (const n of Object.keys(ed)) { const sh: any = sheets[+n]; if (!sh) continue; const tk = new Set<string>(); sh.cells.forEach((c: any) => { if (c.i === 'k') tk.add(`${c.c + sh.c0},${c.r + sh.r0}`); }); for (const k of Object.keys(ed[n])) if (tk.has(k) && ed[n][k] !== '1' && ed[n][k] !== '') delete ed[n][k]; } return { ...f, v: 2, list: f.list || [], edits: ed, over: f.over || {}, names: sheets.map((x: any) => x.name), legacy: f.legacy }; }
+    // Already indexed v2 data requires no cell cleanup on save. Old checkbox
+    // strings are invisible unless they are '1', and must remain stored as-is.
+    if (same) return { ...f, v: 2, list: f.list || [], edits: f.edits || {}, over: f.over || {}, names: sheets.map(s => s.name) };
     const list: number[] = []; const edits: any = {}; const over: any = {}; const lostIdx: number[] = [];
     for (const i of f.list || []) { const n = map(i); if (n < 0) lostIdx.push(i); else if (!list.includes(n)) list.push(n); }
     for (const k of Object.keys(f.edits || {})) { const n = map(+k); if (n >= 0) edits[n] = { ...(edits[n] || {}), ...f.edits[k] }; }

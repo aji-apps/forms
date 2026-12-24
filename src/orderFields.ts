@@ -1,6 +1,7 @@
 import SHEETS from './sheets.json';
 import setup from './orderMappings.json';
 import type { Sheet } from './Sheet';
+import type { AddedTemplate } from './orderTemplates';
 
 export const fields = {
     contractor: 'اسم المقاول', feeder: 'رقم المغذي', location: 'الموقع', startDate: 'تاريخ البدء', startTime: 'الوقت',
@@ -20,6 +21,7 @@ export function signatureBox(p: SignaturePlacement, left: number, top: number, w
 }
 export type Signatures = Record<string, SignaturePlacement>;
 export type Details = Partial<Record<Exclude<Field, 'number'>, string>>;
+export type ReferenceEdits = Record<string, Record<string, string>>;
 export type Links = Record<string, Partial<Record<string, Field>>>;
 export const isSignature = (f: Field) => f === 'contractorSignature' || f === 'consultantSignature';
 export const targetOK = (f: Field, c: { k?: unknown; i?: unknown; v?: unknown }) => {
@@ -87,8 +89,8 @@ export function address(key: string) {
     for (let n = col; n > 0; n = Math.floor((n - 1) / 26)) out = String.fromCharCode(65 + (n - 1) % 26) + out;
     return out + row;
 }
-// Staff receive a snapshot from the project settings when the order is created.
-// Only new orders use the current version; later settings changes do not rewrite old orders.
+// New orders and individually added templates take a mapping snapshot. Existing
+// forms keep their previous mapping.
 export function configuredOrderLinks(): Links {
     const result: Links = {};
     for (const link of setup.destinations) {
@@ -123,10 +125,13 @@ export function normalDate(input: string): string | null {
         ? `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}` : null;
 }
 export const asIso = (date: string) => normalDate(date)?.split('/').reverse().join('-') || '';
-export function resolvedOrder(order?: { number: string; forms: { edits: Record<string, Record<string, string>>; details?: Details; links?: Links; autoSign?: SignatureAdjustments } }, sheets: Sheet[] = SHEETS) {
+export function resolvedOrder(order?: { number: string; forms: { edits: Record<string, Record<string, string>>; details?: Details; links?: Links; autoSign?: SignatureAdjustments; addedTemplates?: AddedTemplate[] } }, sheets: Sheet[] = SHEETS) {
     const all: Record<string, string>[] = [];
     const signatures: Signatures[] = [];
     const linked: Partial<Record<string, Field>>[] = [];
+    const referenceEdits: ReferenceEdits[] = [];
+    const appended = order?.forms.addedTemplates ?? [];
+    const baseLength = sheets.length - appended.length;
     for (const [i, sheet] of sheets.entries()) {
         const raw = order?.forms.edits[i] || {};
         const stored = order?.forms.links?.[sheet.orig];
@@ -147,6 +152,24 @@ export function resolvedOrder(order?: { number: string; forms: { edits: Record<s
             } else if (value !== undefined && (field !== 'permit' || value !== '')) edits[key] = value;
         }
         all.push(edits); signatures.push(sigs); linked.push(valid);
+
+        // Workbook formulas in new forms may reference an older, manually filled
+        // template. Use the add-time central mapping in this rendering only. No
+        // original cell, formula, or link is modified; unset details fall back
+        // to the original form or its workbook default.
+        const overrides: ReferenceEdits = {};
+        const refs = appended[i - baseLength]?.referenceLinks;
+        if (order && refs) for (const source of sheets) {
+            if (!refs[source.orig]) continue;
+            for (const c of source.cells) {
+                const key = `${c.c + source.c0},${c.r + source.r0}`;
+                const field = refs[source.orig][key];
+                if (!field || isSignature(field) || !targetOK(field, c)) continue;
+                const value = field === 'number' ? order.number : order.forms.details?.[field];
+                if (value !== undefined && (field !== 'permit' || value !== '')) (overrides[source.orig] ??= {})[key] = value;
+            }
+        }
+        referenceEdits.push(overrides);
     }
-    return { all, signatures, linked };
+    return { all, signatures, linked, referenceEdits };
 }

@@ -4,7 +4,7 @@ import { SHEETS, Edits, Item, makeEval, fontFamily, dmy } from './Sheet';
 import { hidesInputGrey, meterCheckbox } from './Sheet';
 import type { Sheet } from './Sheet';
 import { signatureBox } from './orderFields';
-import type { Signatures } from './orderFields';
+import type { ReferenceEdits, Signatures } from './orderFields';
 import { IMG } from './imgs';
 
 const imgCache: Record<string, Promise<HTMLImageElement>> = {};
@@ -45,9 +45,9 @@ function wrapLines(g: Ctx, text: string, width: number, wrap: boolean): string[]
     return out;
 }
 
-export async function renderFormCanvas(si: number, all: Edits[], items: Item[], ratio = 2, signatures: Signatures = {}, sheets: Sheet[] = SHEETS): Promise<{ canvas: HTMLCanvasElement; w: number; h: number }> {
+export async function renderFormCanvas(si: number, all: Edits[], items: Item[], ratio = 2, signatures: Signatures = {}, sheets: Sheet[] = SHEETS, referenceEdits?: ReferenceEdits): Promise<{ canvas: HTMLCanvasElement; w: number; h: number }> {
     const sh: any = sheets[si];
-    const ev = makeEval(all, sheets);
+    const ev = makeEval(all, sheets, referenceEdits);
     const edits = all[si];
     const rtl = !!sh.rtl;
     const nC = sh.cw.length, nR = sh.rh.length;
