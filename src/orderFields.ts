@@ -31,7 +31,7 @@ export const targetOK = (f: Field, c: { k?: unknown; i?: unknown; v?: unknown })
 };
 // In explicitly reviewed boxes, use the unobstructed portion of the actual signature cell.
 // Fractions run from the logical start of the sheet, including right-to-left sheets.
-const reviewedImageCells: { sheet: string; cell: string; field: SignatureField; start?: number; width?: number; formula?: string }[] = [
+const reviewedImageCells: { sheet: string; cell: string; field: SignatureField; start?: number; width?: number; formula?: string; sameRowArtwork?: boolean }[] = [
     { sheet: 'نموذج متابعة مخالفات الموقع', cell: 'E23', field: 'consultantSignature', start: .06, width: .38 },
     { sheet: 'صحيفة قياس للعدادات', cell: 'E35', field: 'consultantSignature', start: .06, width: .25 },
     { sheet: 'نموذج التفتيش على موقع', cell: 'D42', field: 'consultantSignature', start: .06, width: .28 },
@@ -50,6 +50,10 @@ const reviewedImageCells: { sheet: string; cell: string; field: SignatureField; 
     { sheet: 'نموذج تأريض المحطات', cell: 'E22', field: 'consultantSignature', start: .06, width: 0.32 },
     { sheet: 'نموذج القياس', cell: 'F44', field: 'contractorSignature', start: .06, width: 0.34, formula: "='تسليم  موقع'!F21" },
     { sheet: 'نموذج القياس', cell: 'F46', field: 'consultantSignature', start: .06, width: 0.34 },
+    { sheet: 'نموذج القياس الاضافي', cell: 'F44', field: 'contractorSignature', start: .06, width: 0.34, formula: "='تسليم  موقع'!F21" },
+    { sheet: 'نموذج القياس الاضافي', cell: 'F46', field: 'consultantSignature', start: .06, width: 0.34 },
+    { sheet: 'نموذج القياس المعتمد', cell: 'O23', field: 'contractorSignature', start: .06, width: 0.30, sameRowArtwork: true, formula: "='تسليم  موقع'!F21" },
+    { sheet: 'نموذج القياس المعتمد', cell: 'O25', field: 'consultantSignature', start: .06, width: 0.30, sameRowArtwork: true },
     { sheet: 'برنامج العمل اليومي للاستشاري', cell: 'I35', field: 'consultantSignature', start: .06, width: 0.28 },
     { sheet: 'برنامج العمل اليومي للمقاول', cell: 'I24', field: 'consultantSignature', start: .06, width: 0.32 },
     { sheet: 'برنامج العمل الاسبوعي للمقاول', cell: 'G31', field: 'consultantSignature', start: .06, width: 0.37, formula: "='تسليم  موقع'!F23" },
@@ -74,7 +78,7 @@ function signatureZone(sheet: Sheet, c: Sheet['cells'][number], field: Signature
         const bx = im.x + (im.w - bw) / 2, by = im.y + (im.h - bh) / 2;
         const gap = specific?.width ? 8 : 0;
         return x + w * start - gap < bx + bw && x + w * (start + width) + gap > bx &&
-            (specific?.width !== undefined || (y + h * .17 < by + bh && y + h * .83 > by));
+            ((specific?.width !== undefined && !specific?.sameRowArtwork) || (y + h * .17 < by + bh && y + h * .83 > by));
     });
     if (!blocked) return { start, width };
 }

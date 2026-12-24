@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
 import type { Sheet } from './Sheet';
 import PRIOR_TEMPLATE_SHEETS from './sheets-legacy.json';
+import DEC24_TEMPLATE_SHEETS from './sheets-20261224.json';
 import { ajiLogo } from './imgs';
 import { introVideoSrc } from './introVideo';
 import { sb, Order, AttFile, BUCKET } from './supabase';
@@ -63,8 +64,13 @@ async function compress(f: File): Promise<{ blob: Blob; name: string }> {
         return { blob, name: f.name.replace(/\.[^.]+$/, '') + '.jpg' };
     } catch { return { blob: f, name: f.name }; }
 }
-const CURRENT_TEMPLATE_REVISION = 20261224;
-const templateSheets = (forms?: { templateRevision?: number }): Sheet[] => forms?.templateRevision === CURRENT_TEMPLATE_REVISION ? SHEETS : (PRIOR_TEMPLATE_SHEETS as Sheet[]);
+const DEC24_TEMPLATE_REVISION = 20261224;
+const CURRENT_TEMPLATE_REVISION = 2026122402;
+const templateSheets = (forms?: { templateRevision?: number }): Sheet[] => {
+    if (forms?.templateRevision === CURRENT_TEMPLATE_REVISION) return SHEETS;
+    if (forms?.templateRevision === DEC24_TEMPLATE_REVISION) return DEC24_TEMPLATE_SHEETS as Sheet[];
+    return PRIOR_TEMPLATE_SHEETS as Sheet[];
+};
 const safe = (n: string) => n.replace(/[^\w.\-\u0600-\u06FF]+/g, '_');
 
 function Main({ session }: { session: Session }) {
