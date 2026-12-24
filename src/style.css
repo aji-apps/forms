@@ -268,3 +268,14 @@ body, .xl-card { background: #fffdf2; }
 .wo-library-order > span:last-child { flex: none; color: #645d3d; font-size: 23px; line-height: 1; }
 .wo-library-order[aria-current="true"], .wo-library-order:active { border-color: #dfbe02; background: #fff5b2; }
 .wo-library-order:focus-visible, .wo-library-close:focus-visible, .wo-library-trigger:focus-visible { outline: 2px solid #806400; outline-offset: -2px; }
+
+.xl-engineer { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--xl-line); border-radius: 14px; background: #fffbe8; }
+.xl-engineer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.xl-engineer-row .xl-pill { flex-shrink: 0; }
+.xl-engineer-label { min-width: 0; display: grid; gap: 3px; }
+.xl-engineer-label span { color: var(--xl-mut); font-size: 12px; }
+.xl-engineer-label strong { color: #14120a; font-size: 15px; overflow-wrap: anywhere; }
+.xl-engineer-edit { margin-top: 12px; display: grid; gap: 8px; }
+.xl-engineer-status { margin: 10px 0 0; color: #28642d; font-size: 13px; }
+
+.xl-engineer-hint { margin: 10px 0 0; color: var(--xl-mut); font-size: 13px; }

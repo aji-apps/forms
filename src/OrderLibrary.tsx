@@ -46,7 +46,7 @@ export function OrderLibrary({ orders, currentId, onSelect, onClose }: {
                     <button type="button" className="wo-library-order" aria-current={order.id === currentId ? 'true' : undefined} onClick={() => onSelect(order.id)}>
                         <span><b dir="auto">{order.number}</b>{caption && <small>{caption}</small>}</span><span aria-hidden="true">‹</span>
                     </button>
-                </li>)}</ul> : <p>{orders.length ? 'مفيش أمر عمل مطابق للبحث.' : 'لسه مفيش أوامر عمل محفوظة.'}</p>}
+                </li>)}</ul> : <p>{orders.length ? 'لا توجد أوامر عمل مطابقة للبحث.' : 'لا توجد أوامر عمل محفوظة بعد.'}</p>}
             </div>
         </div>
     </dialog>;

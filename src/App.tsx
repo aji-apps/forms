@@ -9,6 +9,7 @@ import { sb, Order, AttFile, BUCKET } from './supabase';
 import { buildPdf, downloadPdf } from './pdf';
 import { OrderDetails } from './OrderDetails';
 import { FolderIcon, OrderLibrary } from './OrderLibrary';
+import { cleanEngineerName, EngineerName, MAX_ENGINEER_NAME } from './EngineerName';
 import { configuredOrderLinks, fields, linkConfigVersion, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
@@ -17,13 +18,13 @@ const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 2
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
 
 const errAr = (m: string) => {
-    if (/invalid login/i.test(m)) return 'الإيميل أو كلمة السر غلط';
-    if (/already registered|already been registered/i.test(m)) return 'الإيميل ده مسجل قبل كده، جرّب تسجيل الدخول';
-    if (/password/i.test(m) && /6/.test(m)) return 'كلمة السر لازم تكون 6 حروف أو أكتر';
-    if (/valid email|invalid.*email/i.test(m)) return 'اكتب إيميل صحيح';
-    if (/rate limit/i.test(m)) return 'محاولات كتير، استنى شوية وجرّب تاني';
-    if (/network|fetch/i.test(m)) return 'مفيش اتصال بالإنترنت';
-    return 'حصلت مشكلة: ' + m;
+    if (/invalid login/i.test(m)) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    if (/already registered|already been registered/i.test(m)) return 'هذا البريد الإلكتروني مسجّل بالفعل. حاول تسجيل الدخول.';
+    if (/password/i.test(m) && /6/.test(m)) return 'يجب ألا تقل كلمة المرور عن 6 أحرف.';
+    if (/valid email|invalid.*email/i.test(m)) return 'أدخل عنوان بريد إلكتروني صحيحًا.';
+    if (/rate limit/i.test(m)) return 'تجاوزت عدد المحاولات المسموح به. انتظر قليلًا ثم أعد المحاولة.';
+    if (/network|fetch/i.test(m)) return 'لا يوجد اتصال بالإنترنت.';
+    return 'تعذّر إكمال الطلب. يُرجى إعادة المحاولة.';
 };
 
 function CopyrightNotice() {
@@ -33,22 +34,31 @@ function CopyrightNotice() {
 function Auth() {
     const [mode, setMode] = useState<'in' | 'up'>('in');
     const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
+    const [name, setName] = useState('');
     const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
     const go = async (e: React.FormEvent) => {
-        e.preventDefault(); setErr(''); setBusy(true);
-        const r = mode === 'in' ? await sb.auth.signInWithPassword({ email: email.trim(), password: pw }) : await sb.auth.signUp({ email: email.trim(), password: pw });
-        setBusy(false);
-        if (r.error) setErr(errAr(r.error.message));
-        else if (mode === 'up' && !r.data.session) setErr('تم إنشاء الحساب. سجّل الدخول.');
+        e.preventDefault(); setErr('');
+        if (busy) return;
+        const engineerName = cleanEngineerName(name);
+        if (mode === 'up' && !engineerName) { setErr('أدخل اسم المهندس.'); return; }
+        setBusy(true);
+        try {
+            const login = { email: email.trim(), password: pw };
+            const r = mode === 'in' ? await sb.auth.signInWithPassword(login) : await sb.auth.signUp({ ...login, options: { data: { engineer_name: engineerName } } });
+            if (r.error) setErr(errAr(r.error.message));
+            else if (mode === 'up' && !r.data.session) setErr('تم إنشاء الحساب. سجّل الدخول.');
+        } catch { setErr('تعذّر الاتصال. يُرجى إعادة المحاولة.'); }
+        finally { setBusy(false); }
     };
     return <div className="xl-app">
-        <header className="xl-hero"><span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span><img className="xl-logo" src={ajiLogo} alt="AJi" /><h1>{mode === 'in' ? 'تسجيل الدخول' : 'إنشاء حساب'}</h1><p>كل مستخدم بيشوف شغله هو بس</p><CopyrightNotice /></header>
+        <header className="xl-hero"><span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span><img className="xl-logo" src={ajiLogo} alt="AJi" /><h1>{mode === 'in' ? 'تسجيل الدخول' : 'إنشاء حساب'}</h1><p>سجّل الدخول للوصول إلى أوامر العمل الخاصة بحسابك.</p><CopyrightNotice /></header>
         <form className="xl-authf" onSubmit={go}>
-            <label className="xl-sel"><span>الإيميل</span><input className="xl-name" type="email" dir="ltr" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-            <label className="xl-sel"><span>كلمة السر</span><input className="xl-name" type="password" dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={6} value={pw} onChange={e => setPw(e.target.value)} /></label>
+            {mode === 'up' && <label className="xl-sel"><span>اسم المهندس</span><input className="xl-name" dir="auto" autoComplete="name" required maxLength={MAX_ENGINEER_NAME} value={name} onChange={e => setName(e.target.value)} /></label>}
+            <label className="xl-sel"><span>البريد الإلكتروني</span><input className="xl-name" type="email" dir="ltr" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+            <label className="xl-sel"><span>كلمة المرور</span><input className="xl-name" type="password" dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={6} value={pw} onChange={e => setPw(e.target.value)} /></label>
             {err && <p className="xl-err" role="alert">{err}</p>}
             <button type="submit" className="xl-go wide" disabled={busy}>{busy ? '…' : mode === 'in' ? 'دخول' : 'إنشاء الحساب'}</button>
-            <button type="button" className="xl-pill ghost" onClick={() => { setMode(m => m === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'معندكش حساب؟ أنشئ حساب' : 'عندي حساب، تسجيل الدخول'}</button>
+            <button type="button" className="xl-pill ghost" onClick={() => { setMode(m => m === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'ليس لديك حساب؟ أنشئ حسابًا' : 'لديك حساب بالفعل؟ سجّل الدخول'}</button>
         </form>
     </div>;
 }
@@ -68,6 +78,9 @@ const safe = (n: string) => n.replace(/[^\w.\-\u0600-\u06FF]+/g, '_');
 
 function Main({ session }: { session: Session }) {
     const uid = session.user.id;
+    const storedEngineerName = cleanEngineerName(session.user.user_metadata?.engineer_name);
+    const [engineerName, setEngineerName] = useState(storedEngineerName);
+    useEffect(() => { setEngineerName(storedEngineerName); }, [storedEngineerName]);
     const [orders, setOrders] = useState<Order[] | null>(null);
     const [curId, setCurId] = useState('');
     const [libraryOpen, setLibraryOpen] = useState(false);
@@ -135,7 +148,7 @@ function Main({ session }: { session: Session }) {
         const o = latest.current[id];
         if (!o) return saving.current[id] ?? Promise.resolve(true);
         delete latest.current[id];
-        setStatus('جاري الحفظ…');
+        setStatus('جارٍ الحفظ…');
         // The row contains the whole form set. Send writes in order so an earlier
         // save cannot arrive after a newer form addition or a details edit.
         const task = (saving.current[id] ?? Promise.resolve(true)).then(async () => {
@@ -255,7 +268,7 @@ function Main({ session }: { session: Session }) {
     const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const picked = Array.from(e.target.files || []); e.target.value = '';
         if (!picked.length || !curId) return;
-        setBusy('جاري رفع المرفقات…'); setNote('');
+        setBusy('جارٍ رفع المرفقات…'); setNote('');
         for (const f of picked) {
             const { blob, name } = await compress(f);
             const { error } = await sb.storage.from(BUCKET).upload(`${uid}/${curId}/${Date.now()}_${safe(name)}`, blob, { contentType: blob.type || undefined });
@@ -266,15 +279,15 @@ function Main({ session }: { session: Session }) {
     const delFile = async (f: AttFile) => { await sb.storage.from(BUCKET).remove([f.path]); loadFiles(); };
 
     const exportAll = async () => {
-        if (!cur) return; setNote(''); setBusy('جاري تجهيز الـ PDF…');
+        if (!cur) return; setNote(''); setBusy('جارٍ إعداد ملف PDF…');
         try {
             if (latest.current[cur.id] || saving.current[cur.id]) await flush(cur.id);
             const { data } = await sb.storage.from(BUCKET).list(`${uid}/${cur.id}`, { sortBy: { column: 'name', order: 'asc' } });
             const fl: AttFile[] = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder').map(f => ({ name: f.name, path: `${uid}/${cur.id}/${f.name}`, img: /\.(jpe?g|png|gif|webp)$/i.test(f.name) }));
             const bytes = await buildPdf(cur.forms.list, all, over, fl, setBusy, signatures, sheets, referenceEdits);
             { const base = String(cur.number || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120) || 'أمر عمل'; downloadPdf(bytes, base + '.pdf'); }
-            setNote('تم تجهيز الـ PDF ✓ (النماذج + ' + fl.length + ' مرفق)');
-        } catch (e: any) { setNote('تعذر تجهيز الـ PDF: ' + (e?.message || e)); }
+            setNote('تم إعداد ملف PDF ✓ (النماذج + ' + fl.length + ' مرفق)');
+        } catch (e: any) { setNote('تعذّر إعداد ملف PDF: ' + (e?.message || e)); }
         setBusy('');
     };
 
@@ -296,6 +309,7 @@ function Main({ session }: { session: Session }) {
         </header>
         <div className="xl-user"><span dir="ltr">{session.user.email}</span><button type="button" className="xl-pill ghost" onClick={async () => { const ids = new Set([...Object.keys(latest.current), ...Object.keys(saving.current)]); if ((await Promise.all([...ids].map(flush))).every(Boolean)) await sb.auth.signOut(); }}>خروج</button></div>
 
+        <div hidden={!!cur || inDetail}><EngineerName name={engineerName} onSaved={setEngineerName} /></div>
         {open === null && !attOpen && <>
             <div className="xl-box2">
                 <label className="xl-sel"><span>رقم أمر العمل</span>
@@ -329,7 +343,7 @@ function Main({ session }: { session: Session }) {
                 <div className="xl-bar">
                     <button type="button" className={edit ? 'xl-pill on' : 'xl-pill'} onClick={() => setEdit(e => !e)}>{edit ? '✓ تم' : 'تعديل النماذج'}</button>
                     {confirmDel
-                        ? <><span>حذف أمر العمل بكل بياناته ومرفقاته؟</span><button type="button" className="xl-pill danger" onClick={delOrder}>أيوه احذف</button><button type="button" className="xl-pill" onClick={() => setConfirmDel(false)}>رجوع</button></>
+                        ? <><span>حذف أمر العمل بكل بياناته ومرفقاته؟</span><button type="button" className="xl-pill danger" onClick={delOrder}>تأكيد الحذف</button><button type="button" className="xl-pill" onClick={() => setConfirmDel(false)}>رجوع</button></>
                         : <button type="button" className="xl-pill ghost" onClick={() => setConfirmDel(true)}>حذف</button>}
                 </div>
 
@@ -387,7 +401,7 @@ function Main({ session }: { session: Session }) {
             <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={onPick} />
             <button type="button" className="xl-go wide" disabled={!!busy} onClick={() => fileRef.current?.click()}>{busy || '📂 إرفاق صور أو ملفات'}</button>
             <h3>المرفقات ({files.length})</h3>
-            {files.length === 0 && <p>مفيش مرفقات لسه. المرفقات بتتضاف في آخر الـ PDF بعد النماذج.</p>}
+            {files.length === 0 && <p>لا توجد مرفقات بعد. تُضاف المرفقات إلى نهاية ملف PDF بعد النماذج.</p>}
             {files.map(a => <figure key={a.path}>
                 {a.img && a.url ? <img src={a.url} alt={a.name} /> : <div className="xl-file">{a.img ? 'صورة' : 'PDF'} · {a.name}</div>}
                 <figcaption><span>{a.name}</span><button type="button" onClick={() => delFile(a)}>حذف</button></figcaption>
