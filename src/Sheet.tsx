@@ -1,10 +1,19 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import SHEETS from './sheets.json';
 import { IMG, ajiLogo } from './imgs';
+import { signatureBox } from './orderFields';
+import type { SignatureAdjustment, Signatures } from './orderFields';
 
 export { SHEETS };
-type Sheet = (typeof SHEETS)[number];
+export type Sheet = (typeof SHEETS)[number];
 type Cell = any;
+
+// Hide only the template's grey input shading, not static headings or green tick cells.
+// Three choices in the meter-type row need visible empty checkbox marks.
+const meterLabels: Record<string, string> = { '3,4': 'عداد إلكتروني', '4,4': 'عداد ذكي', '6,4': 'عداد محول تيار' };
+export const meterCheckbox = (sheet: string, key: string) => sheet === 'نموذج تركيب عداد' ? meterLabels[key] : undefined;
+export const hidesInputGrey = (input?: string | null, bg?: string | null) =>
+    !!input && input !== 'k' && /^#(?:d9d9d9|bfbfbf)$/i.test(bg || '');
 export type Edits = Record<string, string>;
 
 const colName = (n: number) => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - m) / 26); } return s; };
@@ -13,10 +22,10 @@ const colNum = (s: string) => s.split('').reduce((a, ch) => a * 26 + ch.charCode
 export function dmy(v: string) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : v; }
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export function makeEval(all: Edits[]) {
+export function makeEval(all: Edits[], sheets: Sheet[] = SHEETS) {
     const byName: Record<string, number> = {};
-    SHEETS.forEach((s, i) => { byName[s.orig] = i; });
-    const index: Record<string, Cell>[] = SHEETS.map(s => {
+    sheets.forEach((s, i) => { byName[s.orig] = i; });
+    const index: Record<string, Cell>[] = sheets.map(s => {
         const m: Record<string, Cell> = {};
         s.cells.forEach((c: Cell) => { m[`${c.c + s.c0},${c.r + s.r0}`] = c; });
         return m;
@@ -70,7 +79,7 @@ function bs(b: any) { return b ? `${b[0]}px ${b[1]} ${b[2]}` : 'none'; }
 
 export type Item = { id: string; k: 't' | 's'; x: number; y: number; w: number; h: number; v: string; fs?: number };
 
-function Overlay({ it, scale, print, upd, del, selected, onSel }: { selected?: boolean; onSel?: () => void; it: Item; scale: number; print?: boolean; upd: (p: Partial<Item>) => void; del: () => void }) {
+function Overlay({ it, scale, print, upd, del, selected, onSel, label }: { selected?: boolean; onSel?: () => void; label?: string; it: Item; scale: number; print?: boolean; upd: (p: Partial<Item>) => void; del: () => void }) {
     const drag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
     const down = (e: React.PointerEvent) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, x: it.x, y: it.y }; };
     const move = (e: React.PointerEvent) => { const d = drag.current; if (!d) return; upd({ x: Math.max(0, Math.round(d.x + (e.clientX - d.px) / scale)), y: Math.max(0, Math.round(d.y + (e.clientY - d.py) / scale)) }); };
@@ -79,19 +88,19 @@ function Overlay({ it, scale, print, upd, del, selected, onSel }: { selected?: b
     const grow = (f: number) => it.k === 's' ? upd({ w: Math.round(it.w * f), h: Math.round(it.h * f) }) : upd({ fs: Math.max(8, Math.round(fs * f)), w: Math.round(it.w * f), h: Math.round(it.h * f) });
     const st: React.CSSProperties = { position: 'absolute', left: it.x, top: it.y, width: it.w, height: it.h, direction: 'ltr', zIndex: 5 };
     if (print) return <div style={st}>{it.k === 's' ? <img src={it.v} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <div className="xl-ov-text" style={{ fontSize: fs }}>{it.v}</div>}</div>;
-    return <div className={'xl-ov' + (selected ? ' sel' : '')} style={st} onPointerDown={onSel}>
+    return <div className={'xl-ov' + (selected ? ' sel' : '')} style={st} aria-label={label} onPointerDown={onSel}>
         {selected && <div className="xl-ov-bar" style={{ transform: `scale(${1 / Math.max(scale, 0.01)})`, transformOrigin: 'left bottom' }}>
             <button type="button" className="mv" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="تحريك">✥</button>
             <button type="button" onClick={() => grow(1.15)} aria-label="تكبير">＋</button>
             <button type="button" onClick={() => grow(1 / 1.15)} aria-label="تصغير">－</button>
             <button type="button" onClick={del} aria-label="حذف">✕</button>
         </div>}
-        {it.k === 's' ? <img src={it.v} alt="توقيع" style={{ width: '100%', height: '100%', objectFit: 'contain', userSelect: 'none', WebkitUserDrag: 'none' } as any} draggable={false} />
+        {it.k === 's' ? <img src={it.v} alt={label || 'توقيع'} style={{ width: '100%', height: '100%', objectFit: 'contain', userSelect: 'none', WebkitUserDrag: 'none' } as any} draggable={false} />
             : <textarea className="xl-ov-text" dir="auto" style={{ fontSize: fs }} value={it.v} placeholder="اكتب هنا" onChange={e => upd({ v: e.target.value })} />}
     </div>;
 }
 
-function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, h: number) => void; onCancel: () => void }) {
+export function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, h: number) => void; onCancel: () => void }) {
     const cv = useRef<HTMLCanvasElement>(null);
     const last = useRef<{ x: number; y: number } | null>(null);
     const [has, setHas] = useState(false);
@@ -138,9 +147,13 @@ function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, h: numb
 }
 
 type Att = { id: string; name: string; url: string; img: boolean };
-export function SheetView({ si, all, setEdits, print, items = [], setItems }: { si: number; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; items?: Item[]; setItems?: (f: (p: Item[]) => Item[]) => void }) {
-    const sh: Sheet = SHEETS[si];
-    const ev = makeEval(all);
+export function SheetView({ si, all, setEdits, print, items = [], setItems, targets = {}, signatures = {}, setAutoSignature, sheets = SHEETS }: {
+    si: number; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; items?: Item[];
+    setItems?: (f: (p: Item[]) => Item[]) => void; targets?: Record<string, string>;
+    signatures?: Signatures; setAutoSignature?: (key: string, patch: SignatureAdjustment) => void; sheets?: Sheet[];
+}) {
+    const sh: Sheet = sheets[si];
+    const ev = makeEval(all, sheets);
     const edits = all[si];
     const totalW = sh.cw.reduce((a: number, b: number) => a + b, 0);
     const totalH = sh.rh.reduce((a: number, b: number) => a + b, 0);
@@ -226,8 +239,9 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
     const render = (c: Cell) => {
         const st: any = sh.styles[c.s];
         const key = `${c.c + sh.c0},${c.r + sh.r0}`;
+        const hideGrey = hidesInputGrey(c.i, st.bg);
         const css: any = {
-            background: st.bg || undefined,
+            background: hideGrey ? undefined : st.bg || undefined,
             color: st.fc || '#000',
             fontFamily: fontFamily(st.ff),
             fontSize: (st.fs || 11) * 4 / 3,
@@ -245,24 +259,29 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
         let inner: React.ReactNode;
         if (c.i === 'k') {
             const on = edits[key] === '1';
-            inner = print ? <span className="xl-tick">{on ? '✓' : ''}</span> : <button type="button" className="xl-tick" aria-label="خانة اختيار" aria-pressed={on} onClick={() => tapTick(c)}>{on ? '✓' : ''}</button>;
+            const label = meterCheckbox(sh.orig, key);
+            const mark = label ? <span className="xl-meter-box" aria-hidden="true">{on ? '✓' : ''}</span> : on ? '✓' : '';
+            inner = print ? <span className="xl-tick">{mark}</span> : <button type="button" className="xl-tick" aria-label={label || 'خانة اختيار'} aria-pressed={on} onClick={() => tapTick(c)}>{mark}</button>;
         } else if (c.i) {
             const val = edits[key] !== undefined ? edits[key] : (c.v == null ? '' : String(c.v));
-            const common = { value: val, onChange: (e: any) => setCell(key, e.target.value), className: 'xl-in' };
+            const common = { value: val, readOnly: !!targets[key], title: targets[key] ? `من بيانات أمر العمل: ${targets[key]}` : undefined, onChange: (e: any) => { if (!targets[key]) setCell(key, e.target.value); }, className: 'xl-in' };
             const vv = c.i === 'd' && edits[key] === undefined ? dmy(val) : val;
             inner = print ? <div className={(c.i === 'd' || c.i === 'h') ? 'xl-in xl-nw' : 'xl-in'} style={{ whiteSpace: 'pre-wrap' }}>{c.i === 'd' && edits[key] === undefined ? dmy(val) : val}</div> : (c.i === 'd' || c.i === 'h') ? <input type="text" inputMode="numeric" {...common} value={vv} dir="ltr" /> :
-                (st.wr || sh.rh.length && c.rs > 1) ? <textarea {...common} /> : <input type="text" {...common} />;
+                (st.wr || sh.rh.length && c.rs > 1) ? <textarea {...common} dir="auto" /> : <input type="text" {...common} dir="auto" />;
         } else {
             let t = ev.get(si, c.c + sh.c0, c.r + sh.r0);
             if (c.nf && /h:mm/.test(c.nf) && /^\d\d:\d\d/.test(t)) t = t.slice(0, 5);
             inner = dmy(t);
         }
+        const spanH = sh.rh.slice(c.r, c.r + c.rs).reduce((a: number, b: number) => a + b, 0);
+        const targetLabel = targets[key];
+        const sign = signatures[key];
+        if (sign) inner = null;
         const raw = inner;
         let content: React.ReactNode = inner;
-        const spanH = sh.rh.slice(c.r, c.r + c.rs).reduce((a: number, b: number) => a + b, 0);
-        content = <div className="xl-box" style={{ ...(c.i ? { height: Math.max(0, spanH - 1) } : { minHeight: Math.max(0, spanH - 1) }), justifyContent: st.va === 'center' ? 'center' : st.va === 'top' ? 'flex-start' : 'flex-end' }}><div style={{ width: '100%' }}>{inner}</div></div>;
+        content = <div className="xl-box" style={{ ...(c.i || sign ? { height: Math.max(0, spanH - 1) } : { minHeight: Math.max(0, spanH - 1) }), justifyContent: signatures[key] || st.va === 'center' ? 'center' : st.va === 'top' ? 'flex-start' : 'flex-end' }}><div style={{ width: '100%' }}>{inner}</div></div>;
         if (st.rot === 90) content = <div className="xl-box rot" style={{ height: Math.max(0, spanH - 1), justifyContent: 'center', alignItems: 'center' }} data-rot="1"><div style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{raw}</div></div>;
-        return <td key={key} rowSpan={c.rs > 1 ? c.rs : undefined} colSpan={c.cs > 1 ? c.cs : undefined} className={c.i ? 'xl-input' : undefined} style={css}>{content}</td>;
+        return <td key={key} rowSpan={c.rs > 1 ? c.rs : undefined} colSpan={c.cs > 1 ? c.cs : undefined} className={c.i ? 'xl-input' + (!print && hideGrey && !targetLabel ? ' xl-entry-hint' : '') : undefined} style={css}>{content}</td>;
     };
 
     return <>
@@ -290,6 +309,28 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems }: { 
                     if (im.k === 'r') return <div key={i} className="xl-img" style={{ ...pos, background: im.fill, border: '1.5px solid #0f2a43', boxSizing: 'border-box' }} />;
                     const [l, t, r, b] = im.cr || [0, 0, 0, 0]; const W = im.w / (1 - l - r), H = im.h / (1 - t - b);
                     return <div key={i} className="xl-img" style={{ ...pos, overflow: 'hidden' }}><img alt="" src={IMG[im.f]} style={{ position: 'absolute', width: W, height: H, left: -l * W, top: -t * H, maxWidth: 'none' }} /></div>;
+                })}
+                {sh.cells.map(c => {
+                    const key = `${c.c + sh.c0},${c.r + sh.r0}`, placement = signatures[key];
+                    if (!placement) return null;
+                    const w = sh.cw.slice(c.c, c.c+c.cs).reduce((a,b)=>a+b,0);
+                    const left = sh.cw.slice(0,c.c).reduce((a,b)=>a+b,0);
+                    const y = sh.rh.slice(0,c.r).reduce((a,b)=>a+b,0);
+                    const h = sh.rh.slice(c.r,c.r+c.rs).reduce((a,b)=>a+b,0);
+                    const top = imgTop(y), boxH = Math.max(1,imgTop(y+h)-top);
+                    const x = sh.rtl ? totalW-left-w : left;
+                    const home = signatureBox({ ...placement, adjustment: undefined }, x, top, w, boxH, sh.rtl);
+                    const rect = signatureBox(placement, x, top, w, boxH, sh.rtl);
+                    const id = `auto-${key}`;
+                    const it: Item = { id, k: 's', v: placement.url, ...rect };
+                    return <Overlay key={id} label={placement.label} it={it} scale={scale} print={print} selected={sel===id} onSel={()=>setSel(id)} upd={p=>{
+                        const change: SignatureAdjustment = {};
+                        if (p.x !== undefined) change.dx = p.x-home.x;
+                        if (p.y !== undefined) change.dy = p.y-home.y;
+                        if (p.w !== undefined) change.w = p.w;
+                        if (p.h !== undefined) change.h = p.h;
+                        setAutoSignature?.(key,change);
+                    }} del={()=>{setAutoSignature?.(key,{removed:true});setSel(null);}} />;
                 })}
                 {items.map(it => <Overlay key={it.id} it={it} scale={scale} print={print} selected={sel === it.id} onSel={() => setSel(it.id)} upd={p => setItems && setItems(l => l.map(x => x.id === it.id ? { ...x, ...p } : x))} del={() => setItems && setItems(l => l.filter(x => x.id !== it.id))} />)}
             </div>

@@ -3,15 +3,17 @@ import { createRoot } from 'react-dom/client';
 import { PDFDocument } from 'pdf-lib';
 import { renderFormCanvas } from './cpdf';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
+import type { Sheet } from './Sheet';
+import type { Signatures } from './orderFields';
 import { sb, BUCKET, AttFile } from './supabase';
 
 const A4W = 595.28, A4H = 841.89;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-async function renderForm(si: number, all: Edits[], items: Item[]): Promise<{ data: string; w: number; h: number }> {
+async function renderForm(si: number, all: Edits[], items: Item[], signatures: Signatures, sheets: Sheet[]): Promise<{ data: string; w: number; h: number }> {
     const F = (document as any).fonts;
     try { await Promise.all(['AJ Sans', 'AJ Narrow', 'AJ Serif', 'AJ Ar Sans', 'AJ Ar Naskh'].flatMap(n => [`400 14px "${n}"`, `700 14px "${n}"`].map(f => F.load(f, 'Aa \u0623\u0628')))); await F.ready; } catch {}
-    const { canvas, w, h } = await renderFormCanvas(si, all, items, 2);
+    const { canvas, w, h } = await renderFormCanvas(si, all, items, 2, signatures, sheets);
     return { data: canvas.toDataURL('image/jpeg', 0.9), w, h };
 }
 
@@ -25,13 +27,13 @@ async function imgToJpeg(blob: Blob): Promise<{ bytes: Uint8Array; w: number; h:
     return { bytes: new Uint8Array(await b.arrayBuffer()), w: c.width, h: c.height };
 }
 
-export async function buildPdf(list: number[], all: Edits[], over: Record<string, Item[]>, files: AttFile[], progress: (m: string) => void): Promise<Uint8Array> {
+export async function buildPdf(list: number[], all: Edits[], over: Record<string, Item[]>, files: AttFile[], progress: (m: string) => void, signatures: Signatures[] = [], sheets: Sheet[] = SHEETS): Promise<Uint8Array> {
     const pdf = await PDFDocument.create();
     for (let n = 0; n < list.length; n++) {
         progress(`تجهيز النموذج ${n + 1} من ${list.length}…`);
-        const f = await renderForm(list[n], all, over[list[n]] || []);
+        const f = await renderForm(list[n], all, over[list[n]] || [], signatures[list[n]] || {}, sheets);
         const jpg = await pdf.embedJpg(await (await fetch(f.data)).arrayBuffer());
-        const pm: number[] = (SHEETS[list[n]] as any).pm || [0.25, 0.25, 0.25, 0.25];
+        const pm: number[] = (sheets[list[n]] as any).pm || [0.25, 0.25, 0.25, 0.25];
         const aw = A4W - (pm[0] + pm[1]) * 72, ah = A4H - (pm[2] + pm[3]) * 72;
         const s = Math.min(aw / f.w, ah / f.h);
         const iw = f.w * s, ih = f.h * s;
@@ -57,7 +59,7 @@ export async function buildPdf(list: number[], all: Edits[], over: Record<string
 }
 
 export function downloadPdf(bytes: Uint8Array, name: string) {
-    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const blob = new Blob([new Uint8Array(bytes).buffer], { type: 'application/pdf' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);

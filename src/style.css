@@ -57,9 +57,12 @@ body { background: var(--ds-page); }
 .xl-table { border-collapse: collapse; table-layout: fixed; background: #fff; }
 .xl-table td { box-sizing: border-box; padding: 0 2px; overflow: hidden; line-height: 1.15; }
 .xl-input { outline: none; }
+.xl-entry-hint .xl-in:not([readonly]):not(:focus) { box-shadow: inset 0 -1px 0 #739b8e; }
 .xl-in { width: 100%; height: 100%; min-height: 100%; box-sizing: border-box; border: 0; background: transparent; font: inherit; color: #1f3a8a; font-weight: inherit; text-align: inherit; padding: 0; margin: 0; resize: none; outline: none; }
 .xl-in:focus { background: #fff8d6; box-shadow: inset 0 0 0 2px var(--ds-teal); }
 .xl-tick { width: 100%; height: 100%; min-height: 20px; border: 0; background: transparent; color: #2e7d32; font-size: 1.4em; line-height: 1; cursor: pointer; padding: 0; }
+.xl-meter-box { display: inline-grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 1.6px solid #315a43; border-radius: 2px; background: #fff; color: #2e7d32; font: 700 14px/1 sans-serif; vertical-align: middle; }
+.xl-tick:focus-visible .xl-meter-box { outline: 2px solid #725c00; outline-offset: 1px; }
 .xl-img { position: absolute; pointer-events: none; object-fit: fill; }
 .xl-saved { color: var(--ds-ink-2); font-size: 12px; margin: 14px 0 0; }
 .xl-card { padding-inline: 12px; }
@@ -176,3 +179,42 @@ body, .xl-card { background: #fffdf2; }
 /* Splash video mode (Muse clip) */
 .xl-splash.vid { background: #000; }
 .xl-splash-video { display: block; width: min(72vw, 320px); height: auto; }
+
+/* Work-order entry only; worksheet and print layout stay on the existing renderer. */
+.wo-details { display: grid; gap: 13px; border: 1px solid #e6dfae; background: #fff; border-radius: 16px; padding: 13px; margin: 10px 0 14px; }
+.wo-title h2 { font-size: 20px; color: #14120a; margin: 0; line-height: 1.45; }
+.wo-title p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: #595437; }
+.wo-pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.wo-details { --entry-line: #827d68; --entry-bg: #fff; --entry-text: #201d12; --entry-muted: #645e4a; --entry-height: 49px; background: #fffdf5; border-color: #dcd3ae; padding: 14px; gap: 12px; }
+.wo-details .wo-title { padding: 0 0 11px; border-bottom: 1px solid #e9e1c5; }
+.wo-details .wo-title h2 { font-size: 22px; line-height: 1.35; font-weight: 750; }
+.wo-details .wo-title p { color: #5d5744; font-size: 13px; line-height: 1.5; }
+.wo-details .xl-sel { display: grid; align-content: start; align-items: start; gap: 5px; font-size: 13px; font-weight: 700; color: var(--entry-text); line-height: 18px; }
+.wo-details .xl-name, .wo-date-entry, .wo-sign-control { box-sizing: border-box; width: 100%; min-width: 0; height: var(--entry-height); min-height: var(--entry-height); border: 1.5px solid var(--entry-line); border-radius: 9px; background: var(--entry-bg); box-shadow: 0 2px 2px #29240e0a; }
+.wo-details .xl-name { color: var(--entry-text); padding-inline: 10px; font: 500 16px/1.3 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; text-align: right; font-variant-numeric: tabular-nums; }
+.wo-details .wo-ltr { text-align: left; }
+.wo-details .xl-name[aria-invalid="true"] { border-color: #b42318; }
+.wo-details .wo-type-error { margin: -6px 0 0; }
+.wo-details .xl-name::placeholder { color: var(--entry-muted); opacity: 1; }
+.wo-details .xl-name:focus, .wo-date-entry:focus-within, .wo-sign-control:focus-within { outline: 2px solid #806400; outline-offset: 1px; box-shadow: none; }
+.wo-required { color: #875320; font-size: 13px; font-weight: 700; font-style: normal; margin-inline-start: 1px; }
+.wo-date-entry { display: flex; direction: ltr; overflow: hidden; }
+.wo-date-entry .xl-name { flex: 1; border: 0; box-shadow: none; border-radius: 0; height: 100%; min-height: 0; padding-inline: 7px 4px; }
+.wo-date-entry .xl-name:focus { outline: none; }
+.wo-calendar { position: relative; display: grid; place-items: center; color: #5b4a10; background: #fbf5dc; border-inline-start: 1px solid #d5caa6; width: 37px; flex-shrink: 0; }
+.wo-calendar input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.wo-calendar input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; cursor: pointer; }
+.wo-details .wo-description { display: block; padding-block: 10px; min-height: 73px; height: 73px; resize: vertical; }
+.wo-details .wo-pair { align-items: end; }
+.wo-reps { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid #e9e1c5; }
+.wo-sign-control { position: relative; }
+.wo-sign-btn { display: flex; align-items: center; justify-content: center; gap: 6px; height: 100%; width: 100%; padding: 0 8px; color: #564619; background: #fff8e2; border: 0; border-radius: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.wo-sign-btn img { width: 60%; height: 30px; object-fit: contain; }
+.wo-sign-btn:has(+ .wo-sign-clear) { padding-inline-end: 40px; }
+.wo-sign-clear { position: absolute; inset-inline-end: 0; inset-block: 0; width: 42px; padding-inline: 0; border-radius: inherit; }
+.wo-details > .xl-go { min-height: 49px; border-radius: 9px; margin-top: 3px; font-size: 16px; }
+@media (max-width: 360px) { .wo-details { padding-inline: 11px; } .wo-details .wo-pair { gap: 8px; } .wo-reps .xl-sel { font-size: 12px; } .wo-calendar { width: 32px; } .wo-details .xl-name { padding-inline: 7px; } .wo-date-entry .xl-name { padding-inline: 5px 1px; } .wo-date-entry .xl-name::placeholder { font-size: 14px; } }
+.wo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.wo-actions span { color: #5d5744; font-size: 13px; }
+.wo-actions .xl-add { min-height: 44px; }
+.wo-unlink { background: transparent; border: 0; min-height: 44px; font: inherit; font-size: 12px; font-weight: 600; color: #704111; cursor: pointer; }

@@ -1,0 +1,185 @@
+{
+  "version": 5,
+  "destinations": [
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "H5",
+      "field": "contractor"
+    },
+    {
+      "sheet": "LV Pre-commissioning",
+      "cell": "G4",
+      "field": "contractor"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "B5",
+      "field": "location"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "F9",
+      "field": "number"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "I9",
+      "field": "kind"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "A21",
+      "field": "contractorRep"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "A23",
+      "field": "consultantRep"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "F21",
+      "field": "contractorSignature"
+    },
+    {
+      "sheet": "نموذج التفتيش على موقع",
+      "cell": "C10",
+      "field": "description"
+    },
+    {
+      "sheet": "نموذج التفتيش على موقع",
+      "cell": "G8",
+      "field": "permit"
+    },
+    {
+      "sheet": "نموذج متابعة مخالفات الموقع",
+      "cell": "E23",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "صحيفة قياس للعدادات",
+      "cell": "E35",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج التفتيش على موقع",
+      "cell": "D42",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "LV Pre-commissioning",
+      "cell": "G27",
+      "field": "contractorSignature"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "F23",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "أعمال الحفر وتمديد الكوابل",
+      "cell": "B39",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج لوحة التوزيع",
+      "cell": "E27",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج وصلات اللحام و النهاية",
+      "cell": "A42",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج تركيب عداد",
+      "cell": "F21",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج إجراء رقم ( 190 )",
+      "cell": "F19",
+      "field": "contractorSignature"
+    },
+    {
+      "sheet": "نموذج إجراء رقم ( 190 )",
+      "cell": "F21",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "قائمة فحص السلامة ",
+      "cell": "E32",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "قائمة فحص السلامة ",
+      "cell": "E34",
+      "field": "contractorSignature"
+    },
+    {
+      "sheet": "قواعد المحطات",
+      "cell": "E19",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج فحص محطة التوزيع",
+      "cell": "F45",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج تأريض المحطات",
+      "cell": "E22",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "نموذج القياس",
+      "cell": "F44",
+      "field": "contractorSignature"
+    },
+    {
+      "sheet": "نموذج القياس",
+      "cell": "F46",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "برنامج العمل اليومي للاستشاري",
+      "cell": "I35",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "برنامج العمل اليومي للمقاول",
+      "cell": "I24",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "برنامج العمل الاسبوعي للمقاول",
+      "cell": "G31",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "Termination Quality Checklist",
+      "cell": "C39",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "LV Pre-commissioning",
+      "cell": "C27",
+      "field": "consultantSignature"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "E5",
+      "field": "feeder"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "F7",
+      "field": "startDate"
+    },
+    {
+      "sheet": "تسليم  موقع",
+      "cell": "H13",
+      "field": "startTime"
+    }
+  ]
+}

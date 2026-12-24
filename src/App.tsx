@@ -1,10 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
+import type { Sheet } from './Sheet';
+import PRIOR_TEMPLATE_SHEETS from './sheets-legacy.json';
 import { ajiLogo } from './imgs';
 import { introVideoSrc } from './introVideo';
 import { sb, Order, AttFile, BUCKET } from './supabase';
 import { buildPdf, downloadPdf } from './pdf';
+import { OrderDetails } from './OrderDetails';
+import { configuredOrderLinks, fields, linkConfigVersion, resolvedOrder } from './orderFields';
+import type { SignatureAdjustment } from './orderFields';
+import type { Details } from './orderFields';
 
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
@@ -57,6 +63,8 @@ async function compress(f: File): Promise<{ blob: Blob; name: string }> {
         return { blob, name: f.name.replace(/\.[^.]+$/, '') + '.jpg' };
     } catch { return { blob: f, name: f.name }; }
 }
+const CURRENT_TEMPLATE_REVISION = 20261224;
+const templateSheets = (forms?: { templateRevision?: number }): Sheet[] => forms?.templateRevision === CURRENT_TEMPLATE_REVISION ? SHEETS : (PRIOR_TEMPLATE_SHEETS as Sheet[]);
 const safe = (n: string) => n.replace(/[^\w.\-\u0600-\u06FF]+/g, '_');
 
 function Main({ session }: { session: Session }) {
@@ -67,7 +75,9 @@ function Main({ session }: { session: Session }) {
     const [attOpen, setAttOpen] = useState(false);
     const [edit, setEdit] = useState(false);
     const [adding, setAdding] = useState(false);
-    const [newName, setNewName] = useState('');
+    const [editingDetails, setEditingDetails] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const creatingLock = useRef(false);
     const [q, setQ] = useState('');
     const [confirmDel, setConfirmDel] = useState(false);
     const [status, setStatus] = useState('');
@@ -99,6 +109,7 @@ function Main({ session }: { session: Session }) {
     }, [flush]);
 
     const cur = orders?.find(o => o.id === curId);
+    const sheets = cur ? templateSheets(cur.forms) : SHEETS;
     const update = (id: string, f: (o: Order) => Order) => {
         setOrders(os => (os || []).map(o => {
             if (o.id !== id) return o;
@@ -107,17 +118,33 @@ function Main({ session }: { session: Session }) {
             return n;
         }));
     };
-    const all: Edits[] = SHEETS.map((_, i) => cur?.forms.edits[i] || {});
+    const { all, signatures, linked } = resolvedOrder(cur, sheets);
     const setEdits = (i: number) => (f: (p: Edits) => Edits) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, edits: { ...o.forms.edits, [i]: f(o.forms.edits[i] || {}) } } }));
     const over: Record<string, Item[]> = (cur?.forms as any)?.over || {};
     const setItemsFor = (i: number) => (f: (p: Item[]) => Item[]) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, over: { ...(o.forms as any).over, [i]: f(((o.forms as any).over || {})[i] || []) } } as any }));
+    const setAutoSignFor = (i: number) => (key: string, patch: SignatureAdjustment) => {
+        if (!cur) return;
+        const name = sheets[i].orig;
+        update(cur.id, o => {
+            const autoSign = o.forms.autoSign ?? {}, adjustments = autoSign[name] ?? {};
+            return { ...o, forms: { ...o.forms, autoSign: { ...autoSign, [name]: { ...adjustments, [key]: { ...adjustments[key], ...patch } } } } };
+        });
+    };
     const patchList = (f: (l: number[]) => number[]) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, list: f(o.forms.list) } }));
 
-    const addOrder = async () => {
-        const name = newName.trim(); if (!name) return;
-        const { data, error } = await sb.from('work_orders').insert({ number: name, forms: { v: 2, list: [], edits: {}, over: {}, names: SHEETS.map((x: any) => x.name) } }).select('id,number,forms,updated_at').single();
-        if (error) { setNote('تعذر الإضافة: ' + error.message); return; }
-        setOrders(os => [...(os || []), data as Order]); setCurId((data as Order).id); setNewName(''); setAdding(false); setEdit(true);
+    const addOrder = async (number: string, details: Details) => {
+        if (creatingLock.current) return;
+        creatingLock.current = true; setCreating(true); setNote('');
+        let links;
+        try { links = configuredOrderLinks(); }
+        catch { setNote('تعذّر ربط النماذج. يُرجى مراجعة مسؤول البرنامج.'); creatingLock.current = false; setCreating(false); return; }
+        try {
+            const { data, error } = await sb.from('work_orders').insert({ number, forms: { v: 2, list: [], edits: {}, over: {}, names: SHEETS.map(x => x.name), details, links, linkConfigVersion, templateRevision: CURRENT_TEMPLATE_REVISION } }).select('id,number,forms,updated_at').single();
+            if (error || !data) { setNote('تعذر الإضافة: ' + (error?.message || 'لم تُسترجع بيانات أمر العمل بعد الحفظ.')); return; }
+            setOrders(os => [...(os || []), data as Order]); setCurId((data as Order).id); setAdding(false); setEdit(true);
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        } catch { setNote('تعذّرت إضافة أمر العمل. تحقّق من الاتصال وحاول مرة أخرى.'); }
+        finally { creatingLock.current = false; setCreating(false); }
     };
     const delOrder = async () => {
         if (!cur) return;
@@ -156,23 +183,23 @@ function Main({ session }: { session: Session }) {
             if (latest.current[cur.id]) await flush(cur.id);
             const { data } = await sb.storage.from(BUCKET).list(`${uid}/${cur.id}`, { sortBy: { column: 'name', order: 'asc' } });
             const fl: AttFile[] = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder').map(f => ({ name: f.name, path: `${uid}/${cur.id}/${f.name}`, img: /\.(jpe?g|png|gif|webp)$/i.test(f.name) }));
-            const bytes = await buildPdf(cur.forms.list, all, over, fl, setBusy);
+            const bytes = await buildPdf(cur.forms.list, all, over, fl, setBusy, signatures, sheets);
             { const base = String(cur.number || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120) || 'أمر عمل'; downloadPdf(bytes, base + '.pdf'); }
             setNote('تم تجهيز الـ PDF ✓ (النماذج + ' + fl.length + ' مرفق)');
         } catch (e: any) { setNote('تعذر تجهيز الـ PDF: ' + (e?.message || e)); }
         setBusy('');
     };
 
-    const shown = SHEETS.map((s, i) => ({ s, i })).filter(({ s }) => s.name.includes(q.trim()));
-    if (!orders) return <div className="xl-app"><p className="xl-saved">جاري التحميل…</p></div>;
+    const shown = sheets.map((s, i) => ({ s, i })).filter(({ s }) => s.name.includes(q.trim()));
+    if (!orders) return <div className="xl-app"><p className="xl-saved">جارٍ التحميل…</p></div>;
     return <div className="xl-app">
         <header className="xl-hero">
             {open !== null || attOpen
                 ? <button type="button" className="xl-back" onClick={() => { setOpen(null); setAttOpen(false); }}>→ رجوع</button>
                 : <span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span>}
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
-            <h1>{attOpen ? 'المرفقات' : open !== null ? SHEETS[open].name : (cur ? `أمر العمل ${cur.number}` : 'نماذج أوامر العمل')}</h1>
-            {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختار رقم أمر العمل أو ضيف واحد جديد'}</p>}
+            <h1>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? `أمر العمل ${cur.number}` : 'نماذج أوامر العمل')}</h1>
+            {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختر رقم أمر العمل أو أضف أمر عمل جديدًا.'}</p>}
             {open === null && !attOpen && !cur && <CopyrightNotice />}
         </header>
         <div className="xl-user"><span dir="ltr">{session.user.email}</span><button type="button" className="xl-pill ghost" onClick={async () => { await Promise.all(Object.keys(latest.current).map(flush)); await sb.auth.signOut(); }}>خروج</button></div>
@@ -180,25 +207,29 @@ function Main({ session }: { session: Session }) {
         {open === null && !attOpen && <>
             <div className="xl-box2">
                 <label className="xl-sel"><span>رقم أمر العمل</span>
-                    <select value={curId} onChange={e => { setCurId(e.target.value); setEdit(false); setConfirmDel(false); setNote(''); }}>
+                    <select aria-label="رقم أمر العمل" disabled={creating} value={curId} onChange={e => { setCurId(e.target.value); setEdit(false); setConfirmDel(false); setEditingDetails(false); setAdding(false); setNote(''); }}>
                         <option value="">اختر رقم أمر العمل</option>
                         {orders.map(t => <option key={t.id} value={t.id}>{t.number}</option>)}
                     </select>
                 </label>
-                <button type="button" className="xl-add" onClick={() => setAdding(a => !a)}>{adding ? 'إلغاء' : '+ أمر عمل جديد'}</button>
+                <button type="button" className="xl-add" disabled={creating} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : '+ أمر عمل جديد'}</button>
             </div>
-            {adding && <div className="xl-new">
-                <input className="xl-name" placeholder="اكتب رقم أمر العمل، مثال: 802 - 261201534" value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addOrder(); }} />
-                <button type="button" className="xl-go" onClick={addOrder}>حفظ</button>
+            {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
+            {cur?.forms.linkConfigVersion && !adding && <div className="wo-actions">
+                <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'بيانات أمر العمل'}</button>
+                <span>تُملأ الحقول المرتبطة تلقائيًا.</span>
             </div>}
+            {cur && !adding && editingDetails && <OrderDetails key={cur.id} number={cur.number} value={cur.forms.details || {}} busy={false} editing onSave={(number, details) => {
+                update(cur.id, o => ({ ...o, number, forms: { ...o.forms, details } })); setEditingDetails(false);
+            }} />}
 
             {!cur && !adding && <div className="xl-emptyc">
                 <div className="xl-bubble"><Ico d={doc} /></div>
-                <b>{orders.length ? 'اختار أمر عمل' : 'لسه مفيش أوامر عمل'}</b>
-                <span>{orders.length ? 'اختاره من القائمة فوق عشان تظهر نماذجه.' : 'اضغط "+ أمر عمل جديد" واكتب رقمه، وبعدها اختار النماذج اللي محتاجها.'}</span>
+                <b>{orders.length ? 'اختر أمر عمل' : 'لا توجد أوامر عمل بعد'}</b>
+                <span>{orders.length ? 'اختر أمر عمل من القائمة لعرض نماذجه.' : 'اضغط على «أمر عمل جديد»، وأدخل رقمه، ثم اختر النماذج المطلوبة.'}</span>
             </div>}
 
-            {cur && <>
+            {cur && !adding && !editingDetails && <>
                 <div className="xl-bar">
                     <button type="button" className={edit ? 'xl-pill on' : 'xl-pill'} onClick={() => setEdit(e => !e)}>{edit ? '✓ تم' : 'تعديل النماذج'}</button>
                     {confirmDel
@@ -218,28 +249,28 @@ function Main({ session }: { session: Session }) {
                                     <span>{s.name}</span>
                                 </li>;
                             })}
-                            {shown.length === 0 && <li className="xl-empty">مفيش نتيجة</li>}
+                            {shown.length === 0 && <li className="xl-empty">لا توجد نتائج.</li>}
                         </ul>
                     </section>
                     <section className="xl-panel sel">
                         <h3>نماذج أمر العمل <em>{cur.forms.list.length}</em></h3>
                         <ul>
                             {cur.forms.list.map(i => <li key={i}>
-                                <button type="button" className="xl-trash" aria-label={`حذف ${SHEETS[i].name}`} onClick={() => patchList(l => l.filter(x => x !== i))}>
+                                <button type="button" className="xl-trash" aria-label={`حذف ${sheets[i].name}`} onClick={() => patchList(l => l.filter(x => x !== i))}>
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z" /></svg>
                                 </button>
-                                <span>{SHEETS[i].name}</span>
+                                <span>{sheets[i].name}</span>
                             </li>)}
-                            {cur.forms.list.length === 0 && <li className="xl-empty">اضغط + على أي نموذج عشان يتضاف هنا</li>}
+                            {cur.forms.list.length === 0 && <li className="xl-empty">اضغط (+) بجانب النموذج لإضافته.</li>}
                         </ul>
                     </section>
                 </div>}
 
                 {!edit && <div className="xl-cards">
-                    {cur.forms.list.length === 0 && <div className="xl-emptyc"><div className="xl-bubble"><Ico d={doc} /></div><b>الأمر فاضي</b><span>اضغط "تعديل النماذج" وضيف النماذج اللي محتاجها.</span></div>}
+                    {cur.forms.list.length === 0 && <div className="xl-emptyc"><div className="xl-bubble"><Ico d={doc} /></div><b>لم تُضف نماذج بعد</b><span>اضغط على «تعديل النماذج» وأضف النماذج المطلوبة.</span></div>}
                     {cur.forms.list.map((i, n) => <button type="button" key={i} className="xl-form" onClick={() => setOpen(i)}>
                         <span className="xl-fi"><Ico d={doc} /></span>
-                        <span className="xl-ft"><b>{SHEETS[i].name}</b><small>نموذج {n + 1}</small></span>
+                        <span className="xl-ft"><b>{sheets[i].name}</b><small>نموذج {n + 1}</small></span>
                         <span className="xl-fc">‹</span>
                     </button>)}
                     <button type="button" className="xl-form att" onClick={() => setAttOpen(true)}>
@@ -265,7 +296,7 @@ function Main({ session }: { session: Session }) {
             </figure>)}
         </section>}
 
-        {open !== null && cur && <SheetView key={open} si={open} all={all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} />}
+        {open !== null && cur && <SheetView key={open} si={open} all={all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} signatures={signatures[open]} setAutoSignature={setAutoSignFor(open)} sheets={sheets} targets={Object.fromEntries(Object.entries(linked[open]).map(([key, field]) => [key, fields[field!]]))} />}
         {note && <p className="xl-warn" role="status">{note}</p>}
         <p className="xl-saved" role="status">{status}</p>
     </div>;
@@ -276,20 +307,21 @@ const nk = (x: string) => (x || '').replace(/\s+/g, ' ').trim();
 // Never drops data: maps by form name, keeps unmatched forms (and the untouched original) under `legacy`.
 export function migrateForms(raw: any): any {
     const f: any = raw || {};
-    const cur = SHEETS.map((x: any) => nk(x.name));
+    const sheets = templateSheets(f);
+    const cur = sheets.map((x: any) => nk(x.name));
     const src: string[] | null = f.names ? f.names : (f.v === 2 ? cur : OLD_NAMES);
     const map = (i: number) => { const n = src && src[i] != null ? cur.indexOf(nk(src[i])) : -1; return n; };
-    const same = f.v === 2 && (!f.names || f.names.join('|') === SHEETS.map((x: any) => x.name).join('|'));
-    if (same) { const ed: any = JSON.parse(JSON.stringify(f.edits || {})); for (const n of Object.keys(ed)) { const sh: any = SHEETS[+n]; if (!sh) continue; const tk = new Set<string>(); sh.cells.forEach((c: any) => { if (c.i === 'k') tk.add(`${c.c + sh.c0},${c.r + sh.r0}`); }); for (const k of Object.keys(ed[n])) if (tk.has(k) && ed[n][k] !== '1' && ed[n][k] !== '') delete ed[n][k]; } return { v: 2, list: f.list || [], edits: ed, over: f.over || {}, names: SHEETS.map((x: any) => x.name), legacy: f.legacy }; }
+    const same = f.v === 2 && (!f.names || f.names.join('|') === sheets.map((x: any) => x.name).join('|'));
+    if (same) { const ed: any = JSON.parse(JSON.stringify(f.edits || {})); for (const n of Object.keys(ed)) { const sh: any = sheets[+n]; if (!sh) continue; const tk = new Set<string>(); sh.cells.forEach((c: any) => { if (c.i === 'k') tk.add(`${c.c + sh.c0},${c.r + sh.r0}`); }); for (const k of Object.keys(ed[n])) if (tk.has(k) && ed[n][k] !== '1' && ed[n][k] !== '') delete ed[n][k]; } return { ...f, v: 2, list: f.list || [], edits: ed, over: f.over || {}, names: sheets.map((x: any) => x.name), legacy: f.legacy }; }
     const list: number[] = []; const edits: any = {}; const over: any = {}; const lostIdx: number[] = [];
     for (const i of f.list || []) { const n = map(i); if (n < 0) lostIdx.push(i); else if (!list.includes(n)) list.push(n); }
     for (const k of Object.keys(f.edits || {})) { const n = map(+k); if (n >= 0) edits[n] = { ...(edits[n] || {}), ...f.edits[k] }; }
     for (const k of Object.keys(f.over || {})) { const n = map(+k); if (n >= 0) over[n] = f.over[k]; }
     // checkbox cells only ever hold '1' (✓): drop anything else carried over by cell position
-    const tickKeys = (n: number) => { const sh: any = SHEETS[n]; const set = new Set<string>(); sh.cells.forEach((c: any) => { if (c.i === 'k') set.add(`${c.c + sh.c0},${c.r + sh.r0}`); }); return set; };
+    const tickKeys = (n: number) => { const sh: any = sheets[n]; const set = new Set<string>(); sh.cells.forEach((c: any) => { if (c.i === 'k') set.add(`${c.c + sh.c0},${c.r + sh.r0}`); }); return set; };
     for (const n of Object.keys(edits)) { const tk = tickKeys(+n); for (const k of Object.keys(edits[n])) if (tk.has(k) && edits[n][k] !== '1' && edits[n][k] !== '') delete edits[n][k]; }
     const legacy = f.legacy || { v: f.v || 1, list: f.list || [], edits: f.edits || {}, over: f.over || {}, names: src, lost: lostIdx };
-    return { v: 2, list, edits, over, names: SHEETS.map((x: any) => x.name), legacy };
+    return { ...f, v: 2, list, edits, over, names: sheets.map((x: any) => x.name), legacy };
 }
 // Intro splash: the AJi logo rises softly while a band of light sweeps across it,
 // unveiling the letters one by one, then a gentle sheen and a smooth fade into the app.

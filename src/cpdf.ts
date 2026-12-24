@@ -1,6 +1,10 @@
 // رسم صفحة النموذج على canvas مباشرة من بيانات الشيت (من غير الاعتماد على تخطيط المتصفح)
 // علشان يطلع نفس الشكل على الايفون والكمبيوتر.
 import { SHEETS, Edits, Item, makeEval, fontFamily, dmy } from './Sheet';
+import { hidesInputGrey, meterCheckbox } from './Sheet';
+import type { Sheet } from './Sheet';
+import { signatureBox } from './orderFields';
+import type { Signatures } from './orderFields';
 import { IMG } from './imgs';
 
 const imgCache: Record<string, Promise<HTMLImageElement>> = {};
@@ -41,9 +45,9 @@ function wrapLines(g: Ctx, text: string, width: number, wrap: boolean): string[]
     return out;
 }
 
-export async function renderFormCanvas(si: number, all: Edits[], items: Item[], ratio = 2): Promise<{ canvas: HTMLCanvasElement; w: number; h: number }> {
-    const sh: any = SHEETS[si];
-    const ev = makeEval(all);
+export async function renderFormCanvas(si: number, all: Edits[], items: Item[], ratio = 2, signatures: Signatures = {}, sheets: Sheet[] = SHEETS): Promise<{ canvas: HTMLCanvasElement; w: number; h: number }> {
+    const sh: any = sheets[si];
+    const ev = makeEval(all, sheets);
     const edits = all[si];
     const rtl = !!sh.rtl;
     const nC = sh.cw.length, nR = sh.rh.length;
@@ -108,13 +112,31 @@ export async function renderFormCanvas(si: number, all: Edits[], items: Item[], 
     g.fillStyle = '#fff'; g.fillRect(0, 0, totalW, totalH);
     g.textBaseline = 'middle';
 
+    await Promise.all(sh.cells.map(async (c: any) => {
+        const placement = signatures[`${c.c + sh.c0},${c.r + sh.r0}`];
+        if (!placement) return;
+        const im = await loadImg(placement.url);
+        info.get(c).signature = { im, ...placement };
+    }));
+
     // خلفيات
-    sh.cells.forEach((c: any) => { const { st } = info.get(c); if (st.bg) { g.fillStyle = st.bg; g.fillRect(px(c), rowY[c.r], cellW(c), cellH(c)); } });
+    sh.cells.forEach((c: any) => { const { st } = info.get(c); if (st.bg && !hidesInputGrey(c.i, st.bg)) { g.fillStyle = st.bg; g.fillRect(px(c), rowY[c.r], cellW(c), cellH(c)); } });
     // نصوص
     sh.cells.forEach((c: any) => {
-        const inf = info.get(c); const { st, text, color, tick } = inf;
-        if (!text) return;
+        const inf = info.get(c); const { st, text, color, tick, signature } = inf;
+        if (signature) {
+            return; // Draw the movable signature as an overlay, after the page artwork.
+        }
+        const meter = tick && meterCheckbox(sh.orig, `${c.c + sh.c0},${c.r + sh.r0}`);
+        if (!text && !meter) return;
         const x0 = px(c), y0 = rowY[c.r], w = cellW(c), h = cellH(c);
+        if (meter) {
+            const edge = 17, x = x0 + (w - edge) / 2, y = y0 + (h - edge) / 2;
+            g.save(); g.fillStyle = '#fff'; g.fillRect(x,y,edge,edge); g.strokeStyle = '#315a43';
+            g.lineWidth = 1.6; g.strokeRect(x,y,edge,edge);
+            if (text) { g.strokeStyle='#2e7d32'; g.lineWidth=2; g.lineCap='round'; g.lineJoin='round'; g.beginPath(); g.moveTo(x+3.5,y+8.5); g.lineTo(x+7,y+12); g.lineTo(x+13.5,y+4.5); g.stroke(); }
+            g.restore(); return;
+        }
         g.save();
         const p = plan.get(c);
         g.beginPath();
@@ -184,6 +206,15 @@ export async function renderFormCanvas(si: number, all: Edits[], items: Item[], 
             g.drawImage(el, sx, sy, sw, sh2, -im.w / 2, -im.h / 2, im.w, im.h);
         }
         g.restore();
+    }
+    for (const c of sh.cells) {
+        const signature = info.get(c).signature;
+        if (!signature) continue;
+        const { im } = signature;
+        const { x, y, w, h } = signatureBox(signature, px(c), rowY[c.r], cellW(c), cellH(c), rtl);
+        const scale = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+        const sw = im.naturalWidth * scale, sh = im.naturalHeight * scale;
+        g.drawImage(im, x + (w - sw) / 2, y + (h - sh) / 2, sw, sh);
     }
     // التوقيعات والنصوص الحرة
     for (const it of items) {
