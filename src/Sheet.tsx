@@ -164,13 +164,15 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems, targ
     const [tops, setTops] = useState<{ t: number; h: number }[]>([]);
     const tblRef = useRef<HTMLTableElement>(null);
     const [w, setW] = useState(360);
-    const [mode, setMode] = useState<'fit' | 100 | 150>(100);
-    useEffect(() => {
-        const el = wrap.current; if (!el) return;
-        const ro = new ResizeObserver(() => setW(el.clientWidth));
-        ro.observe(el); setW(el.clientWidth);
+    const [mode, setMode] = useState<'fit' | 100 | 150>('fit');
+    useLayoutEffect(() => {
+        const el = wrap.current; if (print || !el) return;
+        const measureWidth = () => setW(el.clientWidth);
+        measureWidth();
+        const ro = new ResizeObserver(measureWidth);
+        ro.observe(el);
         return () => ro.disconnect();
-    }, []);
+    }, [print]);
     useLayoutEffect(() => {
         const tb = tblRef.current; if (!tb) return;
         const measure = () => {
@@ -205,7 +207,7 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems, targ
         }
         return y;
     };
-    const scale = mode === 'fit' ? Math.min(1.6, (w - 2) / totalW) : mode / 100;
+    const scale = print ? 1 : mode === 'fit' ? Math.min(1.6, (w - 2) / totalW) : mode / 100;
 
     const addItem = (k: 't' | 's', v = '', iw = 0, ih = 0) => {
         if (!setItems) return;
