@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { SheetView, SHEETS, Edits, Item } from './Sheet';
 import type { Sheet } from './Sheet';
@@ -8,6 +8,7 @@ import { introVideoSrc } from './introVideo';
 import { sb, Order, AttFile, BUCKET } from './supabase';
 import { buildPdf, downloadPdf } from './pdf';
 import { OrderDetails } from './OrderDetails';
+import { FolderIcon, OrderLibrary } from './OrderLibrary';
 import { configuredOrderLinks, fields, linkConfigVersion, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
@@ -69,6 +70,9 @@ function Main({ session }: { session: Session }) {
     const uid = session.user.id;
     const [orders, setOrders] = useState<Order[] | null>(null);
     const [curId, setCurId] = useState('');
+    const [libraryOpen, setLibraryOpen] = useState(false);
+    const [ordersLoadFailed, setOrdersLoadFailed] = useState(false);
+    const libraryTrigger = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState<number | null>(null);
     const [attOpen, setAttOpen] = useState(false);
     const [edit, setEdit] = useState(false);
@@ -84,14 +88,46 @@ function Main({ session }: { session: Session }) {
     const [busy, setBusy] = useState('');
     const [note, setNote] = useState('');
     const fileRef = useRef<HTMLInputElement>(null);
+    const titleRef = useRef<HTMLHeadingElement>(null);
+    const backTo = useRef<{ id: string; top: number } | null>(null);
+    const inDetail = open !== null || attOpen;
+    const closeDetail = () => { setOpen(null); setAttOpen(false); };
+    useLayoutEffect(() => {
+        if (inDetail) {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            titleRef.current?.focus({ preventScroll: true });
+        } else if (backTo.current) {
+            const { id, top } = backTo.current;
+            backTo.current = null;
+            window.scrollTo({ top, behavior: 'instant' });
+            document.getElementById(id)?.focus({ preventScroll: true });
+        }
+    }, [inDetail]);
     const timers = useRef<Record<string, any>>({});
     const latest = useRef<Record<string, Order>>({});
     const saving = useRef<Record<string, Promise<boolean>>>({});
 
     const load = useCallback(async () => {
-        const { data, error } = await sb.from('work_orders').select('id,number,forms,updated_at').order('created_at');
-        if (error) { setNote('تعذر تحميل البيانات: ' + error.message); setOrders([]); return; }
-        setOrders((data as Order[]).map(o => ({ ...o, forms: migrateForms(o.forms) } as any)));
+        setOrdersLoadFailed(false);
+        try {
+            const loaded: Order[] = [];
+            let total: number | null = null;
+            const pageSize = 200;
+            // Page only over rows accessible under the signed-in user's existing rules.
+            for (;;) {
+                const offset = loaded.length;
+                const { data, error, count } = await sb.from('work_orders')
+                    .select('id,number,forms,updated_at', offset === 0 ? { count: 'exact' } : undefined)
+                    .order('created_at').order('id').range(offset, offset + pageSize - 1);
+                if (error || !data) throw new Error('Work order list unavailable');
+                if (offset === 0) total = count;
+                for (const row of data as Order[]) loaded.push({ ...row, forms: migrateForms(row.forms) });
+                if (total !== null && loaded.length >= total) break;
+                if (total === null && data.length < pageSize) break;
+                if (data.length === 0) throw new Error('Incomplete work order list');
+            }
+            setOrders(loaded);
+        } catch { setOrdersLoadFailed(true); }
     }, []);
     useEffect(() => { load(); }, [load]);
 
@@ -244,14 +280,17 @@ function Main({ session }: { session: Session }) {
 
     const shown = [...sheets.map((s, i) => ({ s, i, fresh: false })),
         ...availableAdditions(sheets).map(s => ({ s, i: -1, fresh: true }))].filter(({ s }) => s.name.includes(q.trim()));
-    if (!orders) return <div className="xl-app"><p className="xl-saved">جارٍ التحميل…</p></div>;
+    const closeLibrary = () => { setLibraryOpen(false); requestAnimationFrame(() => libraryTrigger.current?.focus({ preventScroll: true })); };
+    const selectOrder = (id: string) => { setCurId(id); setEdit(false); setConfirmDel(false); setEditingDetails(false); setAdding(false); setNote(''); };
+    if (!orders) return <div className="xl-app">{ordersLoadFailed
+        ? <div className="xl-emptyc"><b role="alert">تعذّر تحميل أوامر العمل.</b><button className="xl-pill" type="button" onClick={load}>إعادة المحاولة</button></div>
+        : <p className="xl-saved" role="status">جارٍ التحميل…</p>}</div>;
     return <div className="xl-app">
         <header className="xl-hero">
-            {open !== null || attOpen
-                ? <button type="button" className="xl-back" onClick={() => { setOpen(null); setAttOpen(false); }}>→ رجوع</button>
-                : <span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span>}
+            {!inDetail && <span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span>}
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
-            <h1>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? `أمر العمل ${cur.number}` : 'نماذج أوامر العمل')}</h1>
+            <h1 ref={titleRef} tabIndex={inDetail ? -1 : undefined}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? `أمر العمل ${cur.number}` : 'نماذج أوامر العمل')}</h1>
+            {inDetail && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
             {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختر رقم أمر العمل أو أضف أمر عمل جديدًا.'}</p>}
             {open === null && !attOpen && !cur && <CopyrightNotice />}
         </header>
@@ -260,13 +299,17 @@ function Main({ session }: { session: Session }) {
         {open === null && !attOpen && <>
             <div className="xl-box2">
                 <label className="xl-sel"><span>رقم أمر العمل</span>
-                    <select aria-label="رقم أمر العمل" disabled={creating} value={curId} onChange={e => { setCurId(e.target.value); setEdit(false); setConfirmDel(false); setEditingDetails(false); setAdding(false); setNote(''); }}>
+                    <select aria-label="رقم أمر العمل" disabled={creating} value={curId} onChange={e => selectOrder(e.target.value)}>
                         <option value="">اختر رقم أمر العمل</option>
                         {orders.map(t => <option key={t.id} value={t.id}>{t.number}</option>)}
                     </select>
                 </label>
                 <button type="button" className="xl-add" disabled={creating} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : '+ أمر عمل جديد'}</button>
             </div>
+            {!adding && !editingDetails && <button type="button" ref={libraryTrigger} className="wo-library-trigger" aria-haspopup="dialog" onClick={() => setLibraryOpen(true)}>
+                <FolderIcon /><span>كل أوامر العمل</span><span className="wo-library-trigger-count" aria-hidden="true">{orders.length}</span>
+            </button>}
+            {libraryOpen && <OrderLibrary orders={orders} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
             {cur && !adding && <div className="wo-actions">
                 <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'تعديل بيانات أمر العمل'}</button>
@@ -298,8 +341,10 @@ function Main({ session }: { session: Session }) {
                             {shown.map(({ s, i, fresh }) => {
                                 const inT = !fresh && cur.forms.list.includes(i);
                                 return <li key={s.orig}>
-                                    <button type="button" className={inT ? 'xl-plus done' : 'xl-plus'} aria-label={`إضافة ${s.name}`} disabled={inT} onClick={() => addForm(s)}>{inT ? '✓' : '+'}</button>
-                                    <span>{s.name}{fresh && <small className="wo-new-template">جديد</small>}</span>
+                                    <button type="button" className="xl-pick-row" aria-label={s.name} aria-pressed={inT} onClick={() => inT ? removeForm(i) : addForm(s)}>
+                                        <span className={inT ? 'xl-plus done' : 'xl-plus'} aria-hidden="true">{inT ? '✓' : '+'}</span>
+                                        <span className="xl-pick-name">{s.name}{fresh && <small className="wo-new-template">جديد</small>}</span>
+                                    </button>
                                 </li>;
                             })}
                             {shown.length === 0 && <li className="xl-empty">لا توجد نتائج.</li>}
@@ -309,24 +354,24 @@ function Main({ session }: { session: Session }) {
                         <h3>نماذج أمر العمل <em>{cur.forms.list.length}</em></h3>
                         <ul>
                             {cur.forms.list.map(i => <li key={i}>
-                                <button type="button" className="xl-trash" aria-label={`حذف ${sheets[i].name}`} onClick={() => removeForm(i)}>
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z" /></svg>
+                                <button type="button" className="xl-pick-row" aria-label={`إزالة ${sheets[i].name} من أمر العمل`} onClick={() => removeForm(i)}>
+                                    <span className="xl-trash" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z" /></svg></span>
+                                    <span className="xl-pick-name">{sheets[i].name}</span>
                                 </button>
-                                <span>{sheets[i].name}</span>
                             </li>)}
-                            {cur.forms.list.length === 0 && <li className="xl-empty">اضغط (+) بجانب النموذج لإضافته.</li>}
+                            {cur.forms.list.length === 0 && <li className="xl-empty">اضغط على أي نموذج من القائمة لإضافته.</li>}
                         </ul>
                     </section>
                 </div>}
 
                 {!edit && <div className="xl-cards">
                     {cur.forms.list.length === 0 && <div className="xl-emptyc"><div className="xl-bubble"><Ico d={doc} /></div><b>لم تُضف نماذج بعد</b><span>اضغط على «تعديل النماذج» وأضف النماذج المطلوبة.</span></div>}
-                    {cur.forms.list.map((i, n) => <button type="button" key={i} className="xl-form" onClick={() => setOpen(i)}>
+                    {cur.forms.list.map((i, n) => <button type="button" key={i} className="xl-form" id={`order-form-${i}`} onClick={e => { backTo.current = { id: e.currentTarget.id, top: window.scrollY }; setOpen(i); }}>
                         <span className="xl-fi"><Ico d={doc} /></span>
                         <span className="xl-ft"><b>{sheets[i].name}</b><small>نموذج {n + 1}</small></span>
                         <span className="xl-fc">‹</span>
                     </button>)}
-                    <button type="button" className="xl-form att" onClick={() => setAttOpen(true)}>
+                    <button type="button" className="xl-form att" id="order-attachments" onClick={e => { backTo.current = { id: e.currentTarget.id, top: window.scrollY }; setAttOpen(true); }}>
                         <span className="xl-fi">📂</span>
                         <span className="xl-ft"><b>المرفقات</b><small>{files.length} ملف</small></span>
                         <span className="xl-fc">‹</span>
@@ -349,7 +394,7 @@ function Main({ session }: { session: Session }) {
             </figure>)}
         </section>}
 
-        {open !== null && cur && <SheetView key={open} si={open} all={all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} signatures={signatures[open]} setAutoSignature={setAutoSignFor(open)} sheets={sheets} referenceEdits={referenceEdits[open]} targets={Object.fromEntries(Object.entries(linked[open]).map(([key, field]) => [key, fields[field!]]))} />}
+        {open !== null && cur && <SheetView key={open} si={open} onBack={closeDetail} all={all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} signatures={signatures[open]} setAutoSignature={setAutoSignFor(open)} sheets={sheets} referenceEdits={referenceEdits[open]} targets={Object.fromEntries(Object.entries(linked[open]).map(([key, field]) => [key, fields[field!]]))} />}
         {note && <p className="xl-warn" role="status">{note}</p>}
         {cur && saveFailures[cur.id] && <button type="button" className="xl-pill" onClick={() => flush(cur.id)}>إعادة محاولة الحفظ</button>}
         <p className="xl-saved" role="status">{status}</p>

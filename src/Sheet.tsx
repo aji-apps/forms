@@ -164,8 +164,8 @@ export function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, 
 }
 
 type Att = { id: string; name: string; url: string; img: boolean };
-export function SheetView({ si, all, setEdits, print, items = [], setItems, targets = {}, signatures = {}, setAutoSignature, sheets = SHEETS, referenceEdits }: {
-    si: number; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; items?: Item[];
+export function SheetView({ si, onBack, all, setEdits, print, items = [], setItems, targets = {}, signatures = {}, setAutoSignature, sheets = SHEETS, referenceEdits }: {
+    si: number; onBack?: () => void; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; items?: Item[];
     setItems?: (f: (p: Item[]) => Item[]) => void; targets?: Record<string, string>;
     signatures?: Signatures; setAutoSignature?: (key: string, patch: SignatureAdjustment) => void; sheets?: Sheet[]; referenceEdits?: ReferenceEdits;
 }) {
@@ -310,16 +310,17 @@ export function SheetView({ si, all, setEdits, print, items = [], setItems, targ
 
     return <>
         {!print && <div className="xl-tools">
-            <span>العرض</span>
-            <div className="xl-seg">
-                <button type="button" className={mode === 'fit' ? 'on' : ''} onClick={() => setMode('fit')}>ملاءمة</button>
-                <button type="button" className={mode === 100 ? 'on' : ''} onClick={() => setMode(100)}>100%</button>
-                <button type="button" className={mode === 150 ? 'on' : ''} onClick={() => setMode(150)}>150%</button>
+            <div className="xl-view-tools">
+                <span>العرض</span>
+                <div className="xl-seg">
+                    <button type="button" className={mode === 'fit' ? 'on' : ''} onClick={() => setMode('fit')}>ملاءمة</button>
+                    <button type="button" className={mode === 100 ? 'on' : ''} onClick={() => setMode(100)}>100%</button>
+                    <button type="button" className={mode === 150 ? 'on' : ''} onClick={() => setMode(150)}>150%</button>
+                </div>
             </div>
-            {setItems && <>
-                <button type="button" className="xl-pill" onClick={() => addItem('t')}>＋ نص</button>
-                <button type="button" className="xl-pill" onClick={() => setPad(true)}>✍ توقيع</button>
-            </>}
+            {setItems && <button type="button" className="xl-pill xl-tool-text" onClick={() => addItem('t')}>＋ نص</button>}
+            {onBack && <button type="button" className="xl-back" onClick={onBack}><span aria-hidden="true">→</span> رجوع</button>}
+            {setItems && <button type="button" className="xl-pill xl-tool-sign" onClick={() => setPad(true)}>✍ توقيع</button>}
         </div>}
         {pad && <SigPad onCancel={() => setPad(false)} onDone={(url, w, h) => { setPad(false); addItem('s', url, w, h); }} />}
         <div className="xl-scroll" ref={wrap}>
