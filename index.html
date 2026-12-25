@@ -143,22 +143,18 @@ function jWorkflow({saveText,onSave,onAttach,onExport,canExport,busy,files,attac
 
 function jLibrary({orders,userId,currentId,onSelect,onClose}){
  const dialog=_.useRef(null),search=_.useRef(null),title=_.useId();
- const [q,Q]=_.useState(``),[who,W]=_.useState(``),[where,L]=_.useState(``),[from,F]=_.useState(``),[to,D]=_.useState(``),[kind,K]=_.useState(``),[sort,U]=_.useState(`recent`);
+ const [q,Q]=_.useState(``);
  _.useEffect(()=>{dialog.current?.showModal();search.current?.focus()},[]);
- const contractors=[...new Set(orders.map(o=>o.forms.details?.contractor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,`ar`));
- const sites=[...new Set(orders.map(o=>o.forms.details?.location).filter(Boolean))].sort((a,b)=>a.localeCompare(b,`ar`));
  const tokens=E7(q).split(` `).filter(Boolean);
  const start=o=>typeof o.forms.details?.startDate===`string`?te(o.forms.details.startDate):``;
- const compareStart=(a,b)=>start(b).localeCompare(start(a));
- const list=(sort===`recent`?jSort(orders,userId):orders.slice().sort((a,b)=>sort===`number`?a.number.localeCompare(b.number,`ar`,{numeric:true}):sort===`start`?compareStart(a,b):(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))).filter(o=>{
+ const list=jSort(orders,userId).filter(o=>{
    const d=o.forms.details||{}, candidate=[o.number,d.contractor,d.location].filter(Boolean).map(x=>E7(x));
-   return tokens.every(t=>candidate.some(x=>x.includes(t)))&&(!who||d.contractor===who)&&(!where||d.location===where)&&((!from&&!to)||(start(o)&&(!from||start(o)>=from)&&(!to||start(o)<=to)))&&(!kind||(kind===`copy`?o.aji_copy_kind===`administration`:kind===`forms`?o.forms.list.length>0:o.forms.list.length===0));
+   return tokens.every(t=>candidate.some(x=>x.includes(t)));
  });
  const label=(name,child)=>P.jsxs(`label`,{className:`xl-sel`,children:[P.jsx(`span`,{children:name}),child]});
- const select=(name,v,set,options)=>label(name,P.jsx(`select`,{value:v,"aria-label":name,onChange:e=>set(e.target.value),children:options.map(([a,b])=>P.jsx(`option`,{value:a,children:b},a))}));
  return P.jsx(`dialog`,{ref:dialog,className:`wo-library aji-library`,dir:`rtl`,"aria-labelledby":title,onClick:e=>{if(e.target===e.currentTarget)onClose()},onCancel:e=>{e.preventDefault();onClose()},children:P.jsxs(`div`,{className:`wo-library-panel`,children:[
  P.jsxs(`header`,{className:`wo-library-header`,children:[P.jsxs(`div`,{className:`wo-library-title`,children:[jIcon(jUI.folder),P.jsx(`h2`,{id:title,children:`كل أوامر العمل`})]}),P.jsx(`button`,{className:`wo-library-close`,type:`button`,"aria-label":`إغلاق أوامر العمل`,onClick:onClose,children:`×`})]}),
- P.jsxs(`div`,{className:`wo-library-filter`,children:[label(`ابحث في أوامر العمل`,P.jsx(`input`,{ref:search,type:`search`,autoComplete:`off`,value:q,dir:`auto`,className:`xl-name`,placeholder:`رقم الأمر أو الموقع أو المقاول`,onChange:e=>Q(e.target.value)})),P.jsxs(`div`,{className:`aji-filter-grid`,children:[select(`المقاول`,who,W,[[``,`كل المقاولين`],...contractors.map(x=>[x,x])]),select(`الموقع`,where,L,[[``,`كل المواقع`],...sites.map(x=>[x,x])]),label(`تاريخ البدء من`,P.jsx(`input`,{type:`date`,className:`xl-name`,value:from,max:to||undefined,onChange:e=>F(e.target.value)})),label(`تاريخ البدء إلى`,P.jsx(`input`,{type:`date`,className:`xl-name`,value:to,min:from||undefined,onChange:e=>D(e.target.value)})),select(`حالة النماذج`,kind,K,[[``,`الكل`],[`forms`,`به نماذج`],[`empty`,`بلا نماذج`],[`copy`,`نسخة الإدارة`]]),select(`ترتيب`,sort,U,[[`recent`,`آخر ما فتحته`],[`updated`,`آخر تحديث`],[`start`,`تاريخ بدء العمل`],[`number`,`رقم أمر العمل`]])]}),P.jsx(`span`,{className:`wo-library-count`,role:`status`,children:`${jF.format(list.length)} من ${jF.format(orders.length)} أمر عمل`})]}),
+ P.jsxs(`div`,{className:`wo-library-filter`,children:[label(`ابحث في أوامر العمل`,P.jsx(`input`,{ref:search,type:`search`,autoComplete:`off`,value:q,dir:`auto`,className:`xl-name`,placeholder:`رقم الأمر أو الموقع أو المقاول`,onChange:e=>Q(e.target.value)})),P.jsx(`span`,{className:`wo-library-count`,role:`status`,children:`${jF.format(list.length)} من ${jF.format(orders.length)} أمر عمل`})]}),
  P.jsx(`div`,{className:`wo-library-list`,children:list.length?P.jsx(`ul`,{children:list.map(o=>P.jsx(`li`,{children:P.jsxs(`button`,{type:`button`,className:`wo-library-order`,"aria-current":o.id===currentId?`true`:undefined,onClick:()=>onSelect(o.id),children:[P.jsxs(`span`,{children:[P.jsx(`bdi`,{children:o.number}),P.jsx(`small`,{children:[o.forms.details?.location,o.forms.details?.contractor].filter(Boolean).join(` · `)})]}),P.jsx(`small`,{children:start(o)?jFormattedDate(start(o)):``}),jIcon(jUI.left)]})},o.id))}):P.jsx(`p`,{children:`لا توجد أوامر عمل مطابقة.`})})
  ]})});
 }
@@ -297,14 +293,14 @@ html:has(.aji-exterior),html:has(.aji-exterior) body,html:has(.aji-exterior) .xl
 .aji-exterior .xl-atts .xl-go svg{width:17px;height:17px;vertical-align:middle}
 .aji-exterior .xl-export:empty{display:none}.aji-exterior .aji-save-live:not(:empty){font-size:12px;color:var(--muted)}.aji-exterior.aji-order .aji-save-live:not(:empty){position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}.aji-exterior .aji-save-live:empty{display:none}
 .aji-library{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--border)!important;font-family:inherit}
-.aji-library .wo-library-title>svg{width:22px;height:22px;color:var(--gold)}.aji-library .wo-library-order{background:var(--raised);color:var(--ink);border-color:var(--border);display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:9px;box-shadow:none}.aji-library .wo-library-order small{color:var(--muted)}.aji-library .wo-library-order bdi{font-weight:600}.aji-library .wo-library-order svg{width:15px;height:15px}.aji-exterior .aji-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0}.aji-filter-grid .xl-sel{min-width:0}.aji-filter-grid :is(select,input){min-width:0;width:100%;min-height:42px;box-sizing:border-box}
+.aji-library .wo-library-title>svg{width:22px;height:22px;color:var(--gold)}.aji-library .wo-library-order{background:var(--raised);color:var(--ink);border-color:var(--border);display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:9px;box-shadow:none}.aji-library .wo-library-order small{color:var(--muted)}.aji-library .wo-library-order bdi{font-weight:600}.aji-library .wo-library-order svg{width:15px;height:15px}
 html[data-aji-appearance=dark]:has(.aji-exterior),html[data-aji-appearance=dark]:has(.aji-exterior) body,html[data-aji-appearance=dark]:has(.aji-exterior) .xl-card{background:#191816}
 [data-aji-appearance=dark] .aji-exterior{--bg:#191816;--surface:#24221e;--raised:#2c2923;--border:#494338;--ink:#f5eee1;--muted:#c9bdac;--gold:#d8bb83;--line-icon:#d5b77e;--badge:#393023;--shadow:none;--focus:#e9c677;--xl-ink:var(--ink);--xl-mut:var(--muted);--xl-line:var(--border)}
 [data-aji-appearance=dark] .aji-exterior .aji-mast{background:var(--surface)!important;box-shadow:none!important}
 [data-aji-appearance=dark] .aji-exterior .xl-home-work .xl-add{color:var(--action-text);background:var(--action)}
 .aji-exterior :is(button,summary){transition:background-color .14s ease,border-color .14s ease,color .14s ease}
 @media(hover:hover){.aji-exterior :is(.aji-recent-row,.aji-browse,.aji-secondary,summary,.aji-home-link):hover{background:var(--badge)}.aji-exterior .xl-cards .xl-form:hover{border-color:var(--gold);background:var(--raised)}}
-@media(max-width:680px){.aji-exterior{width:calc(100% - 24px);margin-top:12px;gap:12px}.aji-exterior.aji-home{grid-template-columns:minmax(0,1fr)}.aji-home>.xl-home-work,.aji-home>.aji-recent,.aji-home>.xl-emptyc{grid-column:auto;grid-row:auto}.aji-exterior .aji-mast{min-height:87px;padding:11px 10px;padding-inline-end:78px;gap:9px;border-radius:14px}.aji-exterior .aji-mast .xl-logo{width:32px;height:32px;border-radius:8px}.aji-exterior .aji-mast p,.aji-exterior .aji-mast p:not(.xl-copyright){font-size:11px}.aji-exterior .aji-account-menu,.aji-exterior.aji-order .aji-account-menu,.aji-exterior.aji-inner .aji-account-menu{top:22px;inset-inline-end:11px}.aji-exterior summary{min-width:47px;padding:0 8px}.aji-account-label{display:none}.aji-exterior .aji-home-link,.aji-exterior .aji-mast .xl-back{padding:0 7px;min-height:39px;font-size:11px;gap:4px}.aji-exterior .aji-home-link svg,.aji-exterior .aji-mast .xl-back svg{width:13px;height:13px}.aji-exterior .aji-order-summary,.aji-exterior .xl-home-work,.aji-exterior .aji-recent{padding:13px;border-radius:13px}.aji-exterior .aji-recent h2,.aji-exterior .xl-home-work h2{font-size:18px}.aji-exterior .aji-order-summary{grid-template-columns:minmax(0,1fr);gap:12px}.aji-order-progress{border-top:1px solid var(--border);padding-top:9px}.aji-exterior .xl-cards{grid-template-columns:minmax(0,1fr);gap:7px}.aji-exterior .xl-cards .xl-form{min-height:65px;padding:8px 11px}.aji-exterior .aji-workflow{width:100%;justify-content:stretch;gap:6px;padding-inline:10px}.aji-workflow button{padding-inline:8px;font-size:12px;min-height:44px}.aji-workflow .aji-primary{min-width:0;flex:1}.aji-workflow .j-save{margin-inline-end:0}.aji-exterior .aji-form-heading{font-size:16px}.aji-exterior .aji-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.aji-exterior{width:calc(100% - 24px);margin-top:12px;gap:12px}.aji-exterior.aji-home{grid-template-columns:minmax(0,1fr)}.aji-home>.xl-home-work,.aji-home>.aji-recent,.aji-home>.xl-emptyc{grid-column:auto;grid-row:auto}.aji-exterior .aji-mast{min-height:87px;padding:11px 10px;padding-inline-end:78px;gap:9px;border-radius:14px}.aji-exterior .aji-mast .xl-logo{width:32px;height:32px;border-radius:8px}.aji-exterior .aji-mast p,.aji-exterior .aji-mast p:not(.xl-copyright){font-size:11px}.aji-exterior .aji-account-menu,.aji-exterior.aji-order .aji-account-menu,.aji-exterior.aji-inner .aji-account-menu{top:22px;inset-inline-end:11px}.aji-exterior summary{min-width:47px;padding:0 8px}.aji-account-label{display:none}.aji-exterior .aji-home-link,.aji-exterior .aji-mast .xl-back{padding:0 7px;min-height:39px;font-size:11px;gap:4px}.aji-exterior .aji-home-link svg,.aji-exterior .aji-mast .xl-back svg{width:13px;height:13px}.aji-exterior .aji-order-summary,.aji-exterior .xl-home-work,.aji-exterior .aji-recent{padding:13px;border-radius:13px}.aji-exterior .aji-recent h2,.aji-exterior .xl-home-work h2{font-size:18px}.aji-exterior .aji-order-summary{grid-template-columns:minmax(0,1fr);gap:12px}.aji-order-progress{border-top:1px solid var(--border);padding-top:9px}.aji-exterior .xl-cards{grid-template-columns:minmax(0,1fr);gap:7px}.aji-exterior .xl-cards .xl-form{min-height:65px;padding:8px 11px}.aji-exterior .aji-workflow{width:100%;justify-content:stretch;gap:6px;padding-inline:10px}.aji-workflow button{padding-inline:8px;font-size:12px;min-height:44px}.aji-workflow .aji-primary{min-width:0;flex:1}.aji-workflow .j-save{margin-inline-end:0}.aji-exterior .aji-form-heading{font-size:16px}}
 @media(max-width:360px){.aji-exterior .aji-mast .xl-logo{display:none}.aji-exterior .aji-mast h1{font-size:18px}.aji-row-end small{display:none}.aji-recent-row{gap:7px}.aji-exterior .aji-workflow svg{width:13px;height:13px}}
 @media(prefers-reduced-motion:reduce){.aji-exterior *{transition:none!important;animation:none!important}}
 .aji-exterior .xl-home-work .xl-box2 .xl-add{background:var(--action);border-color:transparent;color:var(--action-text);font-weight:600}
@@ -313,8 +309,8 @@ html[data-aji-appearance=dark]:has(.aji-exterior),html[data-aji-appearance=dark]
 /* The shell palette never changes the foreground inherited by the Excel sheet. */
 .aji-exterior .xl-paper{color:#14120a}
 .aji-exterior .aji-library .wo-library-title>svg{color:var(--line-icon)!important;background:var(--badge)!important}
-.aji-exterior .aji-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.aji-exterior .aji-filter-grid :is(input,select){min-height:44px}
+
+
 
 /* Login uses the layout the owner selected; the original animated opening is separate. */
 html:has(.aji-signin),html:has(.aji-signin) body,html:has(.aji-signin) .xl-card{background:#181610}
@@ -513,14 +509,11 @@ html[data-aji-appearance=dark]:has(.aji-order-overview),html[data-aji-appearance
 .aji-library>.wo-library-panel{background:var(--surface);color:var(--ink);overflow:auto;overscroll-behavior:contain;max-height:min(650px,85vh);max-height:min(650px,85dvh)}
 .aji-library .wo-library-title h2{color:var(--ink)}
 .aji-library .wo-library-count,.aji-library .wo-library-list p{color:var(--muted)}
-.aji-library .wo-library-close,.aji-library .wo-library-filter :is(input,select){background:var(--raised);color:var(--ink);border-color:var(--border)}
+.aji-library .wo-library-close,.aji-library .wo-library-filter input{background:var(--raised);color:var(--ink);border-color:var(--border)}
 .aji-library .wo-library-title svg{background:#f4ce00;color:#29210d}
-.aji-library .aji-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0}
+
 .aji-library .wo-library-list{min-height:82px}
-.aji-library .wo-library-filter :is(input,select){display:block;max-width:100%;font-size:16px}
-.aji-library input[type=date]{appearance:none;-webkit-appearance:none;min-inline-size:0;inline-size:100%;box-sizing:border-box}
-.aji-library input[type=date]::-webkit-date-and-time-value{min-height:1.25em;text-align:start}
-@media(max-width:540px){.aji-library .aji-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.aji-library .wo-library-filter input{display:block;max-width:100%;font-size:16px}
 .aji-exterior{--aji-export-yellow:#f4ce00;--aji-progress-yellow:#c8a327;--aji-overview-action-text:#252115}
 .aji-exterior .aji-top-nav{display:flex;align-items:center;gap:6px;justify-self:end}
 .aji-exterior .aji-top-nav>.aji-account-menu{position:relative;inset:auto;max-width:none}
