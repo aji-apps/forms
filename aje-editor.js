@@ -79,6 +79,14 @@
 .aje-navb{width:62px;height:56px;border:0;border-radius:18px;background:transparent;color:#9a9aa3;display:grid;place-items:center;cursor:pointer;padding:0}
 .aje-navb svg{width:27px;height:27px}
 .aje-navb.on{color:#171204;background:#e0ad3b}
+
+/* grid / list switch (added in review) */
+.aje-layoutbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 6px}
+.aje-layoutbar .aje-layoutlabel{font-size:13px;color:#6b6648}
+.aje-layoutbar .aje-seg{width:40px;height:32px;border:1px solid #e0ad3b;background:#fff;color:#8a6412;border-radius:9px;font-size:15px;line-height:1;cursor:pointer}
+.aje-layoutbar .aje-seg.on{background:#e0ad3b;color:#171204}
+.xl-atts[data-aje-layout="list"] figure{grid-template-columns:112px 1fr;align-items:center;gap:10px}
+.xl-atts[data-aje-layout="list"] figure img{width:112px;max-height:92px;object-fit:cover}
 `;document.head.append(s);})();
 
 (function(){
@@ -103,6 +111,7 @@ lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V
 angle:'<path d="M3.5 20.5h17"/><path d="M3.5 20.5L18 8"/><path d="M8.5 20.5a5.5 5.5 0 0 0-1-3.6"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/>',
 contrast:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/>',
+grayic:'<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3"/><path d="M6 6h6v12H6z" fill="currentColor" stroke="none"/><path d="M15 8.5h3M15 12h3M15 15.5h3"/>',
 drop:'<path d="M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11Z"/>',
 exposure:'<circle cx="12" cy="12" r="4.5"/><path d="M12 10v4M10 12h4M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2"/>',
 temp:'<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0Z"/><circle cx="12" cy="17.5" r="1.8" fill="currentColor" stroke="none"/>',
@@ -298,7 +307,7 @@ function buildPanel(){
  }
  if(S.mode==='adjust'){
   var items=[['bright','sun','السطوع'],['contrast','contrast','التباين'],['sat','drop','تشبّع اللون'],
-   ['gray','contrast','تدرج رمادي'],['expo','exposure','التعرّض'],['temp','temp','حرارة اللون'],
+   ['gray','grayic','تدرج رمادي'],['expo','exposure','التعرّض'],['temp','temp','حرارة اللون'],
    ['high','high','الإضاءات'],['shad','shad','الظلال'],['sharp','sharp','الحدّة'],['vig','vig','التظليل الجانبي']];
   var r=el('div','aje-row aje-scroll');
   items.forEach(function(it){var b=toolBtn(it[1],it[2],function(){S.adjKey=it[0];buildPanel();});
@@ -771,7 +780,36 @@ function watchDeleteCleanup(fig,info,sec){
   if(Date.now()-started>20000)clearInterval(timer);
  },300);
 }
+var LAYOUT_KEY='ajeAttLayout';
+function applyLayout(){
+ var v=localStorage.getItem(LAYOUT_KEY)||'grid';
+ Array.prototype.forEach.call(document.querySelectorAll('.xl-atts'),function(sec){
+  sec.dataset.ajeLayout=v;
+  Array.prototype.forEach.call(sec.querySelectorAll('.aje-layoutbar .aje-seg'),function(b){
+   b.classList.toggle('on',b.dataset.layout===v);
+   b.setAttribute('aria-pressed',b.dataset.layout===v?'true':'false');
+  });
+ });
+}
+function ensureLayoutBar(){
+ Array.prototype.forEach.call(document.querySelectorAll('.xl-atts'),function(sec){
+  if(sec.querySelector('.aje-layoutbar'))return;
+  var bar=el('div','aje-layoutbar');
+  var t=el('span','aje-layoutlabel','طريقة العرض');
+  var g=el('button','aje-seg','▦');g.type='button';g.dataset.layout='grid';g.title='عرض شبكي';
+  var l=el('button','aje-seg','☰');l.type='button';l.dataset.layout='list';l.title='عرض قائمة';
+  bar.append(t,g,l);
+  bar.addEventListener('click',function(ev){
+   var b=ev.target.closest('button[data-layout]');if(!b)return;
+   ev.preventDefault();ev.stopPropagation();
+   localStorage.setItem(LAYOUT_KEY,b.dataset.layout);applyLayout();
+  });
+  var h3=sec.querySelector('h3');
+  if(h3&&h3.parentNode===sec)sec.insertBefore(bar,h3.nextSibling);else sec.insertBefore(bar,sec.firstChild);
+ });
+}
 function scan(){
+ ensureLayoutBar();applyLayout();
  var figs=document.querySelectorAll('.xl-atts figure');
  Array.prototype.forEach.call(figs,function(fig){
   var img=fig.querySelector('img');if(!img||!img.src)return;
