@@ -96,8 +96,10 @@
 .xl-atts[data-aje-layout="grid"]>p,.xl-atts[data-aje-layout="grid"]>button,
 .xl-atts[data-aje-layout="grid"]>label,.xl-atts[data-aje-layout="grid"]>input{grid-column:1/-1}
 .xl-atts[data-aje-layout="grid"] figure img{width:100%;height:104px;object-fit:cover;border-radius:10px;border:1px solid #e6dfae}
-.xl-atts[data-aje-layout="grid"] figcaption{font-size:11px;gap:4px;word-break:break-word}
-.xl-atts[data-aje-layout="grid"] .aje-capbtn{font-size:11px;padding:3px 8px}
+.xl-atts[data-aje-layout="grid"] figure{display:block}
+.xl-atts[data-aje-layout="grid"] figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:11px;min-width:0}
+.xl-atts[data-aje-layout="grid"] figcaption span{flex:1 1 100%;font-size:11px;line-height:1.35;white-space:normal;word-break:break-word;overflow-wrap:anywhere;text-align:right}
+.xl-atts[data-aje-layout="grid"] figcaption button,.xl-atts[data-aje-layout="grid"] .aje-capbtn{width:auto;min-width:0;white-space:nowrap;padding:3px 9px;font-size:11px}
 .xl-atts[data-aje-layout="grid"] .aje-editbtn{width:30px;height:30px;top:6px;left:6px}
 .xl-atts[data-aje-layout="list"] figure{grid-template-columns:104px 1fr;align-items:center;gap:12px}
 .xl-atts[data-aje-layout="list"] figure img{width:104px;height:78px;object-fit:cover}
