@@ -26,6 +26,7 @@ import { configuredOrderLinks, fields, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
 
+import { jRecentOrders, jDashboard } from './layers/aji-home';
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
 
@@ -433,9 +434,11 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                 <button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><Ico d="M3 10l9-7 9 7v11h-6v-7H9v7H3z" /> الرئيسية</button>{picker(true)}
             </nav>
         </header> : <header className="xl-hero aji-mast">
-            {!inDetail && <span className="xl-brand"><span className="xl-kicker">إقفالات الموقع</span></span>}
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
-            <h1 ref={titleRef} tabIndex={inDetail ? -1 : undefined}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? <>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></> : 'نماذج أوامر العمل')}</h1>
+            <div className="aji-mast-title">
+                <span className="aji-eyebrow">{cur ? 'أمر العمل' : 'إقفالات الموقع'}</span>
+                <h1 ref={titleRef} tabIndex={inDetail ? -1 : undefined}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? <>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></> : 'نماذج أوامر العمل')}</h1>
+            </div>
             {attOpen && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
             {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختر الإدارة للبدء.'}</p>}
             {open === null && !attOpen && !cur && <CopyrightNotice />}
@@ -449,19 +452,18 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M13 5H5v14h8m3-11 4 4-4 4m4-4H9"/></svg>خروج</button></div></div>}
 
         {open === null && !attOpen && <>
+            {!cur && <jRecentOrders orders={regionOrders} userId={uid} onSelect={selectOrder} onBrowse={() => setLibraryOpen(true)} />}
             {!cur && <RegionGate value={region} onChange={changeRegion} disabled={creating || !!busy} />}
             {<div className="xl-box2">
-                <label className="xl-sel"><span className="aji-order-picker-label">رقم أمر العمل</span>
+                <label className="xl-sel"><span className="aji-order-picker-label" aria-hidden="true" hidden>رقم أمر العمل</span>
                     <select aria-label="رقم أمر العمل" disabled={creating || !activeCatalog} value={curId} onChange={e => selectOrder(e.target.value)}>
                         <option value="">اختر رقم أمر العمل</option>
                         {regionOrders.map(t => <option key={t.id} value={t.id}>{`\u2066${displayOrderNumber(t.number, t.forms.details?.kind)}\u2069`}</option>)}
                     </select>
                 </label>
-                {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : '+ أمر عمل جديد'}</button>}
+                {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : 'أمر عمل جديد'}</button>}
             </div>}
-            {!cur && activeCatalog && !adding && !editingDetails && <button type="button" ref={libraryTrigger} className="wo-library-trigger" aria-haspopup="dialog" onClick={() => setLibraryOpen(true)}>
-                <FolderIcon /><span>كل أوامر العمل</span><span className="wo-library-trigger-count" aria-hidden="true">{regionOrders.length}</span>
-            </button>}
+            {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><jDashboard orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
             {libraryOpen && <OrderLibrary orders={regionOrders} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
             {!cur && !adding && !!region && <AdminPanel key={region} region={region} client={sb} uid={uid} online={online} validated={true} sessionKey={slot+':'+uid} onCopied={onCopied} />}
