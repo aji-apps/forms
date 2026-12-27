@@ -15,8 +15,11 @@ into the source, so that `npm run build` produces the app that is live.
   `aji-maintenance-controls-style.css` - the other five injected styles, verbatim.
 - All six are imported in `src/main.tsx`, after `style.css`, in the live page's order.
 - `injected/` - the injected JavaScript pulled out of the live bundle one named
-  function at a time (43 functions). Reference material for the port; not
-  imported by the build yet.
+  function at a time (39 functions, 27 KB total). Reference material for the
+  port; not imported by the build yet. `_helpers-region.js` holds the icon set
+  (jUI), the icon component, the number/date formatters and the recent-order
+  bookkeeping (jRecKey, jRecent, jRecord, jSort), with their byte offsets in the
+  live module.
 
 ## Why the styles alone do not change the app
 

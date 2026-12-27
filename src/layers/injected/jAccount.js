@@ -1,1 +1,1 @@
-function jAccount({name,appearance,onTheme,controls}
+function jAccount({name,appearance,onTheme,controls}){return P.jsxs(`details`,{className:`aji-account-menu`,children:[P.jsx(`summary`,{"aria-label":`الحساب`,children:`الحساب`}),P.jsxs(`div`,{className:`aji-account-drawer`,children:[P.jsx(`b`,{children:name||`الحساب`}),controls,P.jsx(wS,{appearance,onChange:onTheme})]})]})}

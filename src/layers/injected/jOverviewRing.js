@@ -1,1 +1,1 @@
-function jOverviewRing({value,icon}
+function jOverviewRing({value,icon}){return P.jsx(`span`,{className:`aji-overview-ring${value==null?` is-neutral`:``}`,style:{'--aji-ring-percent':`${value??0}%`},children:P.jsx(`bdi`,{children:icon?jIcon(icon):value==null?`‹`:`${jF.format(value)}٪`})})}

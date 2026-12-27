@@ -1,1 +1,1 @@
-function jOrderRecord({order,archive,stamp}
+function jOrderRecord({order,archive,stamp}){const updated=stamp||order.updated_at;if(!Number.isFinite(Date.parse(updated))&&!archive)return null;return P.jsxs(`section`,{className:`aji-order-record`,"aria-label":`سجل الأمر`,children:[P.jsx(`h2`,{children:`سجل الأمر`}),Number.isFinite(Date.parse(updated))&&P.jsxs(`p`,{children:[`آخر تحديث مسجّل: `,P.jsx(`time`,{dateTime:new Date(updated).toISOString(),children:jOrderDate.format(new Date(updated))})]}),archive&&P.jsx(`p`,{children:archive})]})}

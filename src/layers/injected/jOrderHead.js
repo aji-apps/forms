@@ -1,1 +1,1 @@
-function jOrderHead({order,titleRef,navigation}
+function jOrderHead({order,titleRef,navigation}){const d=order.forms.details||{};return P.jsxs(`header`,{className:`xl-hero aji-mast aji-overview-head`,children:[P.jsx(`h1`,{tabIndex:-1,ref:titleRef,children:[`أمر العمل `,P.jsx(`bdi`,{dir:`ltr`,className:`aji-order-display-title`,children:jOrderDisplayTitle(order)},`number`)]}),P.jsx(`p`,{children:[d.location,d.startDate?`بدأ ${d.startDate}`:``].filter(Boolean).join(` · `)||`بيانات الموقع غير محددة`}),navigation]})}

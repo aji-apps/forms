@@ -1,1 +1,1 @@
-function jMeter({filled,total}
+function jMeter({filled,total}){if(!total)return null;const ratio=jRate(filled,total);return P.jsx(`progress`,{className:`aji-meter`,value:filled,max:total,"aria-label":`الخانات المعبأة: ${ratio}٪`})}

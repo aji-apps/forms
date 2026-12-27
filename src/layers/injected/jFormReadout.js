@@ -1,1 +1,1 @@
-function jFormReadout({fact,position}
+function jFormReadout({fact,position}){return P.jsxs(P.Fragment,{children:[P.jsx(`small`,{children:`نموذج ${jF.format(position)}`}),fact&&fact.total>0&&P.jsxs(`span`,{className:`aji-form-progress`,children:[P.jsx(jMeter,fact),P.jsx(`bdi`,{children:`${jF.format(jRate(fact.filled,fact.total))}٪`})]}),fact&&P.jsx(`small`,{className:`aji-sign-note`,children:fact.marks?`توقيع مضاف`:`لا يظهر توقيع`})]})}

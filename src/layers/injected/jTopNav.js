@@ -1,1 +1,1 @@
-function jTopNav({onHome,disabled,account}
+function jTopNav({onHome,disabled,account}){return P.jsxs(`nav`,{className:`aji-top-nav`,"aria-label":`التنقل والحساب`,children:[P.jsxs(`button`,{type:`button`,className:`aji-home-link`,disabled,onClick:onHome,children:[jIcon(yS),`الرئيسية`]}),account]})}
