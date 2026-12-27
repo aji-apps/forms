@@ -1,0 +1,4 @@
+
+.xl-in.aji-oh-quantity{appearance:none;display:block;min-height:0;line-height:1.15}
+.xl-in.aji-oh-quantity-multiline{padding-block:max(0px,calc((var(--aji-row-height) - 1.15em * var(--aji-lines)) / 2));white-space:pre-wrap;overflow-wrap:normal}
+.xl-in.aji-oh-quantity-value{height:auto;min-height:0;line-height:1.15;white-space:pre-wrap}

@@ -2,6 +2,7 @@ import SHEETS from './sheets.json';
 import setup from './orderMappings.json';
 import type { Sheet } from './Sheet';
 import type { AddedTemplate } from './orderTemplates';
+import { regionalSignatureZones } from './regions';
 
 export const fields = {
     contractor: 'اسم المقاول', feeder: 'رقم المغذي', location: 'الموقع', startDate: 'تاريخ البدء', startTime: 'الوقت',
@@ -64,7 +65,7 @@ const reviewedImageCells: { sheet: string; cell: string; field: SignatureField; 
 ];
 function signatureZone(sheet: Sheet, c: Sheet['cells'][number], field: SignatureField) {
     const addr = address(`${c.c + sheet.c0},${c.r + sheet.r0}`);
-    const specific = reviewedImageCells.find(t => t.sheet === sheet.orig && t.cell === addr && t.field === field);
+    const specific = regionalSignatureZones(sheet).find(t => t.cell === addr && t.field === field) ?? reviewedImageCells.find(t => t.sheet === sheet.orig && t.cell === addr && t.field === field);
     const valid = specific ? (specific.formula ? c.k === 'f' && c.v === specific.formula : c.k !== 'f' && c.i !== 'k' && (c.v == null || c.v === '' || c.v === '-')) : targetOK(field, c);
     if (!valid) return;
     const start = specific?.start ?? .04, width = specific?.width ?? .92;
@@ -84,6 +85,14 @@ function signatureZone(sheet: Sheet, c: Sheet['cells'][number], field: Signature
     });
     if (!blocked) return { start, width };
 }
+export function consultantPlacement(sheet:Sheet, mark:string) {
+    const reviewed=regionalSignatureZones(sheet).find(t=>t.field==='consultantSignature') ?? reviewedImageCells.find(t=>t.sheet===sheet.orig&&t.field==='consultantSignature');
+    if(!reviewed)return;
+    const cell=sheet.cells.find(c=>address(`${c.c+sheet.c0},${c.r+sheet.r0}`)===reviewed.cell);
+    if(!cell)return;
+    const zone=signatureZone(sheet,cell,'consultantSignature');
+    if(zone)return {key:`${cell.c+sheet.c0},${cell.r+sheet.r0}`,placement:{...zone,url:mark,label:fields.consultantSignature}};
+}
 export function address(key: string) {
     const [col, row] = key.split(',').map(Number); let out = '';
     for (let n = col; n > 0; n = Math.floor((n - 1) / 26)) out = String.fromCharCode(65 + (n - 1) % 26) + out;
@@ -91,12 +100,12 @@ export function address(key: string) {
 }
 // New orders and individually added templates take a mapping snapshot. Existing
 // forms keep their previous mapping.
-export function configuredOrderLinks(): Links {
+export function configuredOrderLinks(usingSheets: Sheet[] = SHEETS, mapping: {destinations:{sheet:string;cell:string;field:string}[]} = setup): Links {
     const result: Links = {};
-    for (const link of setup.destinations) {
+    for (const link of mapping.destinations) {
         if (!Object.prototype.hasOwnProperty.call(fields, link.field)) throw new Error(`Unknown order field: ${link.field}`);
         const field = link.field as Field;
-        const sheet = SHEETS.find(s => s.orig === link.sheet);
+        const sheet = usingSheets.find(s => s.orig === link.sheet);
         if (!sheet) throw new Error(`Unknown template: ${link.sheet}`);
         const c = sheet.cells.find(c => address(`${c.c + sheet.c0},${c.r + sheet.r0}`) === link.cell);
         if (!c || (isSignature(field) ? !signatureZone(sheet, c, field as SignatureField) : !targetOK(field, c))) throw new Error(`Incompatible order mapping: ${link.sheet} ! ${link.cell}`);

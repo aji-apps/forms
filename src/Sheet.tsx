@@ -1,12 +1,23 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import SHEETS from './sheets.json';
 import { IMG, ajiLogo } from './imgs';
-import { signatureBox } from './orderFields';
+import { fields, signatureBox } from './orderFields';
+import { regionalCatalogForSheet } from './regions';
 import type { ReferenceEdits, SignatureAdjustment, Signatures } from './orderFields';
 
 export { SHEETS };
 export type Sheet = (typeof SHEETS)[number];
 type Cell = any;
+
+const overheadChecks: Record<string, number[][]> = {
+    'فحص الأعمال الهوائية': [[4, 5], [8, 9], [12, 13], [16, 17]],
+    'نموذج فحص تفصيلي الخطوط الهوائي': [[4, 5, 6], [7, 8, 9], [10, 11, 12]],
+};
+export function isOverheadQuantity(sh: Sheet, c: Cell) {
+    const col = c.c + sh.c0, row = c.r + sh.r0;
+    return sh.orig === 'صحيفة قياس للشبكة الهوائية' && c.i === 'x' && (col === 4 || col === 9) && row >= 5 && row <= 27;
+}
+
 
 // The approved measurement grid uses row 12 as the text reference (B12:V20).
 // Resolve it at render time so orders that already use this form get the same
@@ -117,7 +128,7 @@ function Overlay({ it, scale, print, upd, del, selected, onSel, label }: { selec
     </div>;
 }
 
-export function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, h: number) => void; onCancel: () => void }) {
+export function SigPad({ onDone, onCancel, drawOnly=false }: { drawOnly?:boolean;onDone: (url: string, w: number, h: number) => void; onCancel: () => void }) {
     const cv = useRef<HTMLCanvasElement>(null);
     const last = useRef<{ x: number; y: number } | null>(null);
     const [has, setHas] = useState(false);
@@ -148,24 +159,24 @@ export function SigPad({ onDone, onCancel }: { onDone: (url: string, w: number, 
     };
     return <div className="xl-modal" role="dialog" aria-label="توقيع">
         <div className="xl-modal-box">
-            <h3>وقّع بإصبعك أو ارفع صورة توقيع</h3>
+            <h3>{drawOnly?'التوقيع':'وقّع بإصبعك أو ارفع صورة توقيع'}</h3>
             <canvas ref={cv} width={900} height={360} className="xl-sigcv" onPointerDown={dn} onPointerMove={mv} onPointerUp={() => { last.current = null; }} onPointerCancel={() => { last.current = null; }} />
             <div className="xl-modal-row">
                 <button type="button" className="xl-go" disabled={!has} onClick={() => finish(cv.current!)}>استخدام التوقيع</button>
                 <button type="button" className="xl-pill" onClick={clear}>مسح</button>
                 <button type="button" className="xl-pill ghost" onClick={onCancel}>إلغاء</button>
             </div>
-            <div className="xl-modal-row">
+            {!drawOnly&&<div className="xl-modal-row">
                 <label className="xl-pill up">🖼️ رفع صورة توقيع<input type="file" accept="image/*" hidden onChange={upload} /></label>
                 <label className="xl-chk"><input type="checkbox" checked={rm} onChange={e => setRm(e.target.checked)} /> إزالة الخلفية البيضاء</label>
-            </div>
+            </div>}
         </div>
     </div>;
 }
 
 type Att = { id: string; name: string; url: string; img: boolean };
-export function SheetView({ si, onBack, all, setEdits, print, items = [], setItems, targets = {}, signatures = {}, setAutoSignature, sheets = SHEETS, referenceEdits }: {
-    si: number; onBack?: () => void; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; items?: Item[];
+export function SheetView({ si, onBack, all, setEdits, print, readOnly = false, readOnlySignatures = false, items = [], setItems, targets = {}, signatures = {}, setAutoSignature, sheets = SHEETS, referenceEdits }: {
+    si: number; onBack?: () => void; all: Edits[]; setEdits: (f: (p: Edits) => Edits) => void; print?: boolean; readOnly?: boolean; readOnlySignatures?: boolean; items?: Item[];
     setItems?: (f: (p: Item[]) => Item[]) => void; targets?: Record<string, string>;
     signatures?: Signatures; setAutoSignature?: (key: string, patch: SignatureAdjustment) => void; sheets?: Sheet[]; referenceEdits?: ReferenceEdits;
 }) {
@@ -181,7 +192,7 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
     const [tops, setTops] = useState<{ t: number; h: number }[]>([]);
     const tblRef = useRef<HTMLTableElement>(null);
     const [w, setW] = useState(360);
-    const [mode, setMode] = useState<'fit' | 100 | 150>('fit');
+    const [mode, setMode] = useState<'fit' | number>('fit');
     useLayoutEffect(() => {
         const el = wrap.current; if (print || !el) return;
         const measureWidth = () => setW(el.clientWidth);
@@ -245,11 +256,14 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
 
     const setCell = (key: string, v: string) => setEdits(p => ({ ...p, [key]: v }));
     const tapTick = (c: Cell) => {
+        if (readOnly) return;
         const key = `${c.c + sh.c0},${c.r + sh.r0}`;
         setEdits(p => {
             const on = p[key] === '1';
             const n = { ...p };
-            (rowTicks[c.r] || []).forEach(k => { n[k] = ''; });
+            const group = overheadChecks[sh.orig]?.find(cols => cols.includes(c.c + sh.c0));
+            const peers = group ? group.map(col => `${col},${c.r + sh.r0}`).filter(k => rowTicks[c.r]?.includes(k)) : rowTicks[c.r] || [];
+            peers.forEach(k => { n[k] = ''; });
             n[key] = on ? '' : '1';
             return n;
         });
@@ -262,7 +276,8 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
         const col = c.c + sh.c0, row = c.r + sh.r0;
         // This sheet's three quantity columns take one line, unlike its descriptions and remarks.
         const meterQty = sh.orig === 'صحيفة قياس للعدادات' && c.i === 'x' && row >= 7 && row <= 31 && (col === 3 || col === 7 || col === 9);
-        const hideGrey = hidesInputGrey(c.i, st.bg);
+        const hideGrey = hidesInputGrey(c.i, st.bg) && !c.keepTemplateFill;
+        const overheadQty = isOverheadQuantity(sh, c);
         const css: any = {
             background: hideGrey ? undefined : st.bg || undefined,
             color: st.fc || '#000',
@@ -284,12 +299,20 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
             const on = edits[key] === '1';
             const label = meterCheckbox(sh.orig, key);
             const mark = label ? <span className="xl-meter-box" aria-hidden="true">{on ? '✓' : ''}</span> : on ? '✓' : '';
-            inner = print ? <span className="xl-tick">{mark}</span> : <button type="button" className="xl-tick" aria-label={label || 'خانة اختيار'} aria-pressed={on} onClick={() => tapTick(c)}>{mark}</button>;
+            inner = print ? <span className="xl-tick">{mark}</span> : <button type="button" className="xl-tick" aria-label={label || 'خانة اختيار'} aria-pressed={on} disabled={readOnly} onClick={() => tapTick(c)}>{mark}</button>;
         } else if (c.i) {
             const val = edits[key] !== undefined ? edits[key] : (c.v == null ? '' : String(c.v));
-            const common = { value: val, readOnly: !!targets[key], title: targets[key] ? `من بيانات أمر العمل: ${targets[key]}` : undefined, onChange: (e: any) => { if (!targets[key]) setCell(key, e.target.value); }, className: 'xl-in' };
+            const common = { value: val, readOnly: readOnly || !!targets[key], title: targets[key] ? `من بيانات أمر العمل: ${targets[key]}` : undefined, onChange: (e: any) => { if (!readOnly && !targets[key]) setCell(key, e.target.value); }, className: 'xl-in' };
             const vv = c.i === 'd' && edits[key] === undefined ? dmy(val) : val;
-            inner = print ? <div className={(c.i === 'd' || c.i === 'h') ? 'xl-in xl-nw' : 'xl-in'} style={{ whiteSpace: 'pre-wrap' }}>{c.i === 'd' && edits[key] === undefined ? dmy(val) : val}</div> : (c.i === 'd' || c.i === 'h') ? <input type="text" inputMode="numeric" {...common} value={vv} dir="ltr" /> :
+            if (overheadQty) {
+                const cssVars = { '--aji-lines': Math.min(Math.max(1, val.split('\n').length), 2), '--aji-row-height': `${Math.max(0, sh.rh[c.r] - 1)}px` } as React.CSSProperties;
+                inner = print ? <div className="xl-in aji-oh-quantity-value">{val}</div>
+                    : (col === 9 && row <= 6) || val.includes('\n')
+                    ? <textarea {...common} className="xl-in aji-oh-quantity aji-oh-quantity-multiline" dir="auto" rows={2} style={cssVars} />
+                    : <input type="text" inputMode="decimal" {...common} className="xl-in aji-oh-quantity" dir="auto" />;
+            } else if (regionalCatalogForSheet(sh) && (targets[key] === fields.number || targets[key] === fields.kind)) {
+                inner = <div className="xl-in aji-linked-numeric">{val}</div>;
+            } else inner = print ? <div className={(c.i === 'd' || c.i === 'h') ? 'xl-in xl-nw' : 'xl-in'} style={{ whiteSpace: 'pre-wrap' }}>{c.i === 'd' && edits[key] === undefined ? dmy(val) : val}</div> : (c.i === 'd' || c.i === 'h') ? <input type="text" inputMode="numeric" {...common} value={vv} dir="ltr" /> :
                 meterQty ? <input type="text" {...common} className="xl-in xl-meter-qty" dir="auto" /> :
                 (st.wr || sh.rh.length && c.rs > 1) ? <textarea {...common} dir="auto" /> : <input type="text" {...common} dir="auto" />;
         } else {
@@ -303,7 +326,7 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
         if (sign) inner = null;
         const raw = inner;
         let content: React.ReactNode = inner;
-        content = <div className="xl-box" style={{ ...(c.i || sign ? { height: Math.max(0, spanH - 1) } : { minHeight: Math.max(0, spanH - 1) }), justifyContent: signatures[key] || st.va === 'center' ? 'center' : st.va === 'top' ? 'flex-start' : 'flex-end' }}><div style={{ width: '100%', height: meterQty && !print ? '100%' : undefined }}>{inner}</div></div>;
+        content = <div className="xl-box" style={{ ...(c.i || sign ? { height: Math.max(0, spanH - 1) } : { minHeight: Math.max(0, spanH - 1) }), justifyContent: signatures[key] || st.va === 'center' ? 'center' : st.va === 'top' ? 'flex-start' : 'flex-end' }}><div style={{ width: '100%', height: (meterQty || overheadQty) && !print ? '100%' : undefined }}>{inner}</div></div>;
         if (st.rot === 90) content = <div className="xl-box rot" style={{ height: Math.max(0, spanH - 1), justifyContent: 'center', alignItems: 'center' }} data-rot="1"><div style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{raw}</div></div>;
         return <td key={key} rowSpan={c.rs > 1 ? c.rs : undefined} colSpan={c.cs > 1 ? c.cs : undefined} className={c.i ? 'xl-input' + (!print && hideGrey && !targetLabel ? ' xl-entry-hint' : '') : undefined} style={css}>{content}</td>;
     };
@@ -317,10 +340,11 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
                     <button type="button" className={mode === 100 ? 'on' : ''} onClick={() => setMode(100)}>100%</button>
                     <button type="button" className={mode === 150 ? 'on' : ''} onClick={() => setMode(150)}>150%</button>
                 </div>
+                <div className="aji-view-zoom"><input type="range" min={10} max={200} step={1} className="aji-view-zoom-slider" dir="ltr" aria-label="تكبير عرض النموذج" aria-valuetext={`${Math.round(scale*100)}%`} value={Math.max(10,Math.min(200,Math.round(scale*100)))} onChange={e=>setMode(Number(e.currentTarget.value))}/><span dir="ltr" aria-hidden="true" className="aji-view-zoom-value">{Math.round(scale*100)}%</span></div>
             </div>
-            {setItems && <button type="button" className="xl-pill xl-tool-text" onClick={() => addItem('t')}>＋ نص</button>}
+            {setItems && !readOnly && <button type="button" className="xl-pill xl-tool-text" onClick={() => addItem('t')}>＋ نص</button>}
             {onBack && <button type="button" className="xl-back" onClick={onBack}><span aria-hidden="true">→</span> رجوع</button>}
-            {setItems && <button type="button" className="xl-pill xl-tool-sign" onClick={() => setPad(true)}>✍ توقيع</button>}
+            {setItems && !readOnly && !readOnlySignatures && <button type="button" className="xl-pill xl-tool-sign" onClick={() => setPad(true)}>✍ توقيع</button>}
         </div>}
         {pad && <SigPad onCancel={() => setPad(false)} onDone={(url, w, h) => { setPad(false); addItem('s', url, w, h); }} />}
         <div className="xl-scroll" ref={wrap}>
@@ -348,7 +372,7 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
                     const rect = signatureBox(placement, x, top, w, boxH, sh.rtl);
                     const id = `auto-${key}`;
                     const it: Item = { id, k: 's', v: placement.url, ...rect };
-                    return <Overlay key={id} label={placement.label} it={it} scale={scale} print={print} selected={sel===id} onSel={()=>setSel(id)} upd={p=>{
+                    return <Overlay key={id} label={placement.label} it={it} scale={scale} print={print || readOnly || readOnlySignatures} selected={sel===id} onSel={()=>setSel(id)} upd={p=>{
                         const change: SignatureAdjustment = {};
                         if (p.x !== undefined) change.dx = p.x-home.x;
                         if (p.y !== undefined) change.dy = p.y-home.y;
@@ -357,7 +381,7 @@ export function SheetView({ si, onBack, all, setEdits, print, items = [], setIte
                         setAutoSignature?.(key,change);
                     }} del={()=>{setAutoSignature?.(key,{removed:true});setSel(null);}} />;
                 })}
-                {items.map(it => <Overlay key={it.id} it={it} scale={scale} print={print} selected={sel === it.id} onSel={() => setSel(it.id)} upd={p => setItems && setItems(l => l.map(x => x.id === it.id ? { ...x, ...p } : x))} del={() => setItems && setItems(l => l.filter(x => x.id !== it.id))} />)}
+                {items.map(it => <Overlay key={it.id} it={it} scale={scale} print={print || readOnly || (it.k==='s' && readOnlySignatures)} selected={sel === it.id} onSel={() => setSel(it.id)} upd={p => setItems && setItems(l => l.map(x => x.id === it.id ? { ...x, ...p } : x))} del={() => setItems && setItems(l => l.filter(x => x.id !== it.id))} />)}
             </div>
         </div>
     </>;

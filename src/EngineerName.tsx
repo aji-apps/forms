@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { sb } from './supabase';
+import type { AccountClient } from './accountSlots';
 
 export const MAX_ENGINEER_NAME = 80;
 export const cleanEngineerName = (value: unknown): string => typeof value === 'string'
     ? value.normalize('NFC').replace(/[\u0000-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_ENGINEER_NAME).trim()
     : '';
 
-export function EngineerName({ name, onSaved }: { name: string; onSaved: (name: string) => void }) {
+export function EngineerName({ name, onSaved, client }: { name: string; onSaved: (name: string) => void; client: AccountClient }) {
     const [edit, setEdit] = useState(!name);
     const [focusOnEdit, setFocusOnEdit] = useState(false);
     const [draft, setDraft] = useState('');
@@ -23,7 +23,7 @@ export function EngineerName({ name, onSaved }: { name: string; onSaved: (name: 
         if (!next) { setError('أدخل اسم المهندس.'); return; }
         setBusy(true);
         try {
-            const { data, error } = await sb.auth.updateUser({ data: { engineer_name: next } });
+            const { data, error } = await client.auth.updateUser({ data: { engineer_name: next } });
             if (error || cleanEngineerName(data.user?.user_metadata?.engineer_name) !== next) throw new Error('profile update failed');
             onSaved(next);
             setStatus('تم حفظ اسم المهندس.');

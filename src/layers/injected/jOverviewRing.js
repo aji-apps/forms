@@ -1,0 +1,1 @@
+function jOverviewRing({value,icon}

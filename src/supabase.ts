@@ -1,7 +1,11 @@
-import type { AddedTemplate } from './orderTemplates';
-import type { Details, Links, SignatureAdjustments } from './orderFields';
 import { createClient } from '@supabase/supabase-js';
-export const sb = createClient('https://lmmbnnwjzhwlvosodijb.supabase.co', 'sb_publishable_HS-IYq_6C0QQmUho30E3vA_WPIs88V5');
-export type Order = { id: string; number: string; forms: { list: number[]; edits: Record<string, Record<string, string>>; details?: Details; links?: Links; autoSign?: SignatureAdjustments; linkConfigVersion?: number; templateRevision?: number; addedTemplates?: AddedTemplate[] }; updated_at: string };
+import type { AdministrationApproval } from './adminCopy';
+import type { AddedTemplate } from './orderTemplates';
+import type { Item } from './Sheet';
+import type { Details, Links, SignatureAdjustments } from './orderFields';
+export type Order = { id: string; aji_copy_kind?: 'administration' | null; number: string; forms: { archiveRegion?: string; workState?: string; administrationApproval?: AdministrationApproval; over?: Record<string, Item[]>; list: number[]; edits: Record<string, Record<string, string>>; details?: Details; links?: Links; autoSign?: SignatureAdjustments; linkConfigVersion?: number; templateRevision?: number; addedTemplates?: AddedTemplate[] }; updated_at: string };
 export type AttFile = { name: string; path: string; img: boolean; url?: string };
 export const BUCKET = 'attachments';
+export const PROJECT_URL = 'https://lmmbnnwjzhwlvosodijb.supabase.co';
+export const PUBLISHABLE_KEY = 'sb_publishable_HS-IYq_6C0QQmUho30E3vA_WPIs88V5';
+export const sb = createClient(PROJECT_URL, PUBLISHABLE_KEY);

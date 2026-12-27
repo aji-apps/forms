@@ -279,3 +279,99 @@ body, .xl-card { background: #fffdf2; }
 .xl-engineer-status { margin: 10px 0 0; color: #28642d; font-size: 13px; }
 
 .xl-engineer-hint { margin: 10px 0 0; color: var(--xl-mut); font-size: 13px; }
+
+/* Online reconciliation: mandatory Administration and order state controls. */
+.aji-region-gate,.aji-state-card{padding:12px 16px;border:1px solid #ded5bc;border-inline-start:3px solid #dfbe02;border-radius:14px;background:#fdfbf4;color:#272316}
+.aji-region-gate label,.aji-state-card label{display:flex;gap:12px;align-items:center;font-weight:700}
+.aji-region-control,.aji-state-select{min-width:157px;padding:.5rem .65rem;border-radius:9px;border:1px solid #ded5bc;background:#f6f2e6;color:#272316;font:inherit}
+[data-aji-appearance=dark] :is(.aji-region-gate,.aji-state-card){background:#24221b;border-color:#5b533e;color:#f9f2de}
+[data-aji-appearance=dark] :is(.aji-region-control,.aji-state-select){background:#2d291f;border-color:#5b533e;color:#f9f2de}
+.xl-box2 button.xl-add:disabled,.xl-box2 select:disabled{opacity:.48;cursor:not-allowed}
+.xl-in.aji-oh-quantity{appearance:none;display:block;min-height:0;line-height:1.15}
+.xl-in.aji-oh-quantity-multiline{padding-block:max(0px,calc((var(--aji-row-height) - 1.15em * var(--aji-lines)) / 2));white-space:pre-wrap;overflow-wrap:normal}
+.xl-in.aji-oh-quantity-value,.xl-in.aji-linked-numeric{height:auto;min-height:0;line-height:1.15}
+.xl-in.aji-oh-quantity-value{white-space:pre-wrap}
+.xl-in.aji-linked-numeric{white-space:nowrap}
+
+/* Match the released application chrome, leaving worksheet colors unchanged. */
+:root { --aji-page:#f7f4e9; --aji-card:#fffdfa; --aji-raised:#f8f5eb; --aji-border:#e7dec4; --aji-ink:#29261e; --aji-muted:#6b654c; --aji-gold:#f3cf02; --aji-soft:#fdf9ec; --aji-ring:#8a6a06; }
+:root[data-aji-appearance=dark] { color-scheme:dark; --aji-page:#171610; --aji-card:#24221b; --aji-raised:#2c2920; --aji-border:#514839; --aji-ink:#f5eee1; --aji-muted:#d2c6b0; --aji-gold:#f1cb51; --aji-soft:#27231a; --aji-ring:#f1cb51; }
+body,.xl-card { background:var(--aji-page); }
+.xl-card { padding-inline:clamp(9px,2.4vw,18px); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+.xl-app { --xl-ink:var(--aji-ink);--xl-mut:var(--aji-muted);--xl-line:var(--aji-border); }
+.xl-appearance { display:flex;justify-content:center;padding: max(6px,env(safe-area-inset-top)) 8px 8px; }
+.xl-appearance>div { display:flex;gap:4px;border:1px solid var(--aji-border);border-radius:999px;background:var(--aji-card);padding:2px; }
+.xl-appearance button { display:flex;align-items:center;gap:4px;min-height:35px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--aji-muted);font-family:inherit;line-height:1.2;font-size:12px;font-weight:700;cursor:pointer; }
+.xl-appearance button[aria-pressed=true] { background:var(--aji-raised);color:var(--aji-ink); }
+.xl-appearance button:focus-visible,.aji-account-card button:focus-visible,.aji-login-recovery:focus-visible { outline:2px solid var(--aji-ring);outline-offset:1px; }
+.xl-hero.aji-mast { box-shadow:none!important;border-radius:17px;border-bottom:4px solid #ab9146;background:linear-gradient(120deg,#252214,#302b19)!important;padding:17px 14px 21px; }
+.aji-mast::after { inset-inline-start:auto;inset-inline-end:-30px;bottom:-56px;width:112px;height:112px; }
+.aji-mast .xl-logo { left:14px;top:18px;width:43px;height:43px;border-radius:12px;box-shadow:none; }
+.aji-mast .xl-kicker { font-size:11px;font-weight:800;letter-spacing:0;padding:3px 9px; }
+.aji-mast h1 { font-size:24px;line-height:1.35;margin-block:6px 1px; }
+.aji-mast p { font-size:12px; }
+.aji-account-card.xl-user { display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:11px 0;border:1px solid var(--aji-border);border-radius:17px;padding:9px 11px;background:var(--aji-card); }
+.aji-account-card .aji-account-slot-trigger { justify-content:space-between;width:100%;min-width:0;border:0;background:transparent;color:var(--aji-ink);padding:0;min-height:30px;font-weight:500; }
+.aji-account-email { display:inline-flex;align-items:center;gap:5px;min-width:0; }
+.aji-account-email bdi { overflow-wrap:anywhere;white-space:normal;font-size:12px!important; }
+.aji-account-card .aji-slot-hint { padding-inline-start:6px; }
+.aji-account-card .xl-engineer { margin:0;padding:7px 0 0;border:0;border-top:1px solid var(--aji-border);border-radius:0;background:transparent; }
+.aji-account-card .xl-engineer strong { color:var(--aji-ink); }
+.aji-account-card .xl-engineer .xl-pill { border-radius:9px;min-height:38px;padding-inline:10px; }
+.aji-account-card .aji-account-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px; }
+.aji-account-card .aji-account-actions:has(>button:only-child) { grid-template-columns:1fr; }
+.aji-account-card .xl-pill:not(.aji-account-slot-trigger) { background:var(--aji-raised);border:1px solid var(--aji-border);color:var(--aji-ink);border-radius:9px; }
+.aji-account-card .aji-account-actions button { display:flex;gap:5px;align-items:center;justify-content:center;white-space:normal;padding:3px 6px;min-height:38px; }
+.aji-account-card .aji-account-actions button.aji-logout { color:#8a3e1c; }
+.aji-workspace .xl-box2 { display:grid;grid-template-columns:1fr;gap:7px;padding:10px 11px 16px;background:var(--aji-card);border:1px solid var(--aji-border);border-radius:17px;margin:11px 0; }
+.aji-workspace .xl-box2 select { color:var(--aji-ink);background:var(--aji-raised);border-color:var(--aji-border);min-height:42px;font-weight:700; }
+.aji-workspace .xl-box2 .xl-add { background:var(--aji-gold);color:#17130a;min-height:42px;border-radius:11px;font-size:16px; }
+.aji-workspace .wo-library-trigger { width:max-content;max-width:100%;margin-inline-end:auto;border-radius:999px;min-height:40px;border-color:var(--aji-border);background:var(--aji-card);color:var(--aji-ink);font-size:12px;gap:5px; }
+.aji-workspace .xl-emptyc { background:var(--aji-soft)!important;border-color:var(--aji-border)!important; }
+.aji-workspace .xl-bubble { background:var(--aji-gold); }
+.aji-signin { max-width:450px;margin-inline:auto; }
+.aji-signin-brand { text-align:center;padding:19px 8px 10px; }
+.aji-signin-brand img { border-radius:22px; }
+.aji-signin-brand h1 { margin:8px 0 0;font-size:25px; }
+.aji-signin-brand p { margin:3px 0 0;color:var(--aji-muted); }
+.aji-signin .xl-authf,.aji-password-surface { background:var(--aji-card);border:1px solid var(--aji-border);border-radius:18px;padding:16px; }
+.aji-login-recovery { background:none;border:0;color:var(--aji-muted);font:inherit;font-weight:700;justify-self:start;min-height:36px;cursor:pointer; }
+.aji-password-surface h1,.aji-password-dialog h2,.aji-password-form p { margin:0; }
+.aji-password-form { display:grid;gap:10px; }
+.aji-password-form .xl-sel { flex:initial; }
+.aji-password-actions { display:flex;flex-wrap:wrap;gap:7px; }
+.aji-password-dialog .wo-library-panel { gap:10px;overflow:auto; }
+[data-aji-appearance=dark] :is(.xl-authf,.aji-password-form,.wo-library,.wo-details,.wo-actions,.xl-engineer) :is(.xl-sel,.xl-name,.xl-pill,p,label,strong,h2,.wo-required,span) { color:var(--aji-ink); }
+[data-aji-appearance=dark] :is(.xl-name,.xl-pill,.xl-form,.xl-panel,.wo-details,.wo-library-panel,.wo-library-order,.xl-modal-box,.xl-attach figure) { background:var(--aji-card);color:var(--aji-ink);border-color:var(--aji-border); }
+[data-aji-appearance=dark] .aji-account-card .aji-account-actions button.aji-logout { color:#ffbb98; }
+[data-aji-appearance=dark] .xl-err { background:#4f251f;color:#ffe2d8; }
+/* App chrome changes theme; worksheets and exported pages keep their paper colors. */
+.xl-paper { color-scheme:light; }
+.xl-splash,.xl-splash.vid{background:#E0AD3B}.xl-splash.vid .xl-splash-video:not(.aji-splash-static){-webkit-mask-image:radial-gradient(circle closest-side,#000 58%,transparent 66%);mask-image:radial-gradient(circle closest-side,#000 58%,transparent 66%);clip-path:inset(15%)}
+.aji-detail-mast{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;padding:18px 11px;background:var(--xl-card,#fffdf7);border:1px solid var(--xl-line);border-radius:15px;min-height:87px;box-sizing:border-box}
+.aji-detail-mast>img{display:block;width:34px;height:34px;border-radius:9px}.aji-detail-mast h1{margin:2px 0 0;font-size:clamp(19px,5.5vw,28px);line-height:1.2;color:var(--xl-a)}.aji-detail-mast>div>span{font-size:12px;color:var(--xl-mut);font-weight:650}.aji-detail-mast .aji-account-slot-trigger{width:auto;min-height:44px;max-width:none;padding-inline:9px;font-size:13px}
+.aji-detail-nav{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:12px 0}.aji-detail-nav .xl-pill{display:inline-flex;align-items:center;gap:5px}.aji-detail-nav .xl-back{margin:0}
+.aji-copy-reference{margin:12px 0 22px;padding:13px;font-size:16px}.aji-copy-reference p{margin:7px 0 10px}.aji-copy-reference strong,.aji-copy-reference .xl-pill{font-weight:700}
+.aji-view-zoom{display:flex;flex:1 0 100%;min-width:0;max-width:220px;align-items:center;gap:8px}.aji-view-zoom-slider{flex:1;min-width:0;height:40px;margin:0;cursor:pointer;accent-color:#876a06}.aji-view-zoom-slider:focus-visible{outline:2px solid #876a06;outline-offset:2px;border-radius:4px}.aji-view-zoom-value{flex:0 0 4ch;font-size:13px;text-align:end;font-variant-numeric:tabular-nums}[data-aji-appearance=dark] .aji-view-zoom-slider{accent-color:#f4cf3c}[data-aji-appearance=dark] .aji-view-zoom-slider:focus-visible{outline-color:#f4cf3c}
+.xl-card:has(.aji-in-detail){background:var(--aji-detail-background,#f4f1e9);padding-inline:clamp(15px,5.6vw,22px);padding-top:12px}
+.xl-appearance:has(+ .xl-card .aji-in-detail){display:none}
+.aji-detail-mast{background:var(--aji-card);box-shadow:0 2px 5px #00000008}.aji-detail-mast h1{color:var(--aji-ink);font-weight:700}.aji-detail-mast .aji-account-slot-trigger{border:1px solid var(--aji-border);border-radius:10px;background:var(--aji-raised);color:var(--aji-ink);font-size:12px}
+.aji-copy-reference .xl-pill{width:max-content;max-width:100%;min-height:41px}.aji-in-detail .xl-seg{background:var(--aji-raised)}.aji-in-detail .xl-seg button:not(.on){color:var(--aji-ink)}.aji-in-detail .xl-seg button.on{color:#f3cf02}.aji-in-detail .xl-tools{margin:27px 0 22px}
+:root[data-aji-appearance=dark]{--aji-detail-background:#171610}
+.aji-order-picker-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.aji-workspace>.aji-region-gate{padding-block:12px}.aji-region-control{appearance:none;padding-inline-end:35px;background-color:var(--aji-raised);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%23ab8d2f' fill='none' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 11px center;background-size:10px 7px;min-width:155px}
+.aji-account-card .aji-account-slot-trigger{display:flex;justify-content:space-between;min-height:41px;font-size:13px}.aji-account-card .aji-slot-hint{font-size:11px;color:var(--aji-muted)}.aji-account-email bdi{font-size:13px!important}.aji-account-card .aji-account-actions button{min-height:41px}
+
+/* Selected order chrome. Worksheets and PDFs are not styled by this block. */
+.xl-card:has(.aji-compact-overview){background:var(--aji-detail-background,#f4f1e9);padding-inline:clamp(14px,7.7vw,30px)}
+.aji-compact-overview{position:relative;padding-block-end:calc(94px + env(safe-area-inset-bottom))}
+.aji-overview-title{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;min-height:78px;padding-block-end:2px}
+.aji-overview-title h1{margin:0;font-size:20px;line-height:1.23;font-weight:700;overflow-wrap:anywhere}
+.aji-overview-title p{margin:2px 0 0;color:var(--aji-muted);font-size:11px;line-height:1.32;overflow-wrap:anywhere}
+.aji-overview-nav{display:flex;gap:6px}.aji-overview-nav .xl-pill{min-height:44px;padding-inline:7px;border:1px solid var(--aji-border);border-radius:10px;background:var(--aji-card);color:var(--aji-ink);font-size:12px}
+.aji-compact-overview>.xl-box2{margin:0 0 11px;padding:9px;border-radius:13px}.aji-compact-overview>.xl-box2 select{min-height:45px}
+.aji-overview-workflow{position:fixed;z-index:4;display:flex;align-items:center;gap:6px;inset-inline:clamp(10px,5vw,20px);bottom:0;max-width:940px;margin-inline:auto;padding:10px 8px calc(11px + env(safe-area-inset-bottom));background:var(--aji-raised);border:1px solid var(--aji-border);border-radius:15px 15px 0 0;box-shadow:0 -2px 9px #21180712}
+.aji-overview-workflow .xl-pill{min-height:45px;padding-inline:9px;color:var(--aji-ink);border-color:var(--aji-border);font-size:12px}.aji-overview-workflow .xl-go{flex:1;width:auto;min-height:48px;font-size:13px}
+.aji-overview-title h1{font-size:clamp(16px,4.6vw,20px)}
+.aji-overview-nav .xl-pill{display:flex;gap:4px;align-items:center;padding-inline:6px;border-color:transparent;background:var(--aji-gold);color:#29210d;font-size:11px;line-height:1.2}.aji-overview-nav .xl-pill svg{width:15px;height:15px;flex:none}
+.aji-compact-overview .aji-overview-forms-heading{margin:0 0 10px;font-size:16px;line-height:1.25}.aji-compact-overview .xl-form{min-height:88px}.aji-compact-overview .xl-fi{background:var(--aji-soft);color:var(--aji-ink)}

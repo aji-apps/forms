@@ -1,0 +1,5 @@
+
+.aji-region-gate{--surface:#fdfbf4;--raised:#f6f2e6;--border:#ded5bc;--ink:#272316;padding:12px 16px;border:1px solid var(--border);border-inline-start:3px solid #dfbe02;border-radius:14px;background:var(--surface);color:var(--ink)}
+.aji-region-gate label{display:flex;gap:12px;align-items:center;font-weight:700}.aji-region-gate .aji-region-control{min-width:157px}
+[data-aji-appearance=dark] .aji-region-gate{--surface:#24221b;--raised:#2d291f;--border:#5b533e;--ink:#f9f2de}
+.xl-home-work .xl-box2 button.xl-add:disabled,.xl-home-work .xl-order-select select:disabled{opacity:.48;cursor:not-allowed}

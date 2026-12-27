@@ -121,7 +121,7 @@ export async function renderFormCanvas(si: number, all: Edits[], items: Item[], 
     }));
 
     // خلفيات
-    sh.cells.forEach((c: any) => { const { st } = info.get(c); if (st.bg && !hidesInputGrey(c.i, st.bg)) { g.fillStyle = st.bg; g.fillRect(px(c), rowY[c.r], cellW(c), cellH(c)); } });
+    sh.cells.forEach((c: any) => { const { st } = info.get(c); if (st.bg && (c.keepTemplateFill || !hidesInputGrey(c.i, st.bg))) { g.fillStyle = st.bg; g.fillRect(px(c), rowY[c.r], cellW(c), cellH(c)); } });
     // نصوص
     sh.cells.forEach((c: any) => {
         const inf = info.get(c); const { st, text, color, tick, signature } = inf;

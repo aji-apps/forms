@@ -1,16 +1,28 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { SheetView, SHEETS, Edits, Item } from './Sheet';
+import { SheetView, Edits, Item } from './Sheet';
 import type { Sheet } from './Sheet';
-import { availableAdditions, CURRENT_TEMPLATE_REVISION, seedCheckboxDefaults, templateSheets } from './orderTemplates';
+import { availableAdditions, seedCheckboxDefaults, templateSheets } from './orderTemplates';
+import { catalogFor, displayOrderNumber, regionOf, type Region } from './regions';
+import { RegionGate } from './RegionGate';
+import { isWorkState, workStateOf, workStates } from './workState';
+import { ExportReview, missingForExport } from './ExportReview';
+import { archiveStateText, queueNumberedExport } from './numberedExport';
+import { attachmentLabel, isAttachmentPhoto, listOrderAttachments } from './attachmentsOnline';
 import { ajiLogo } from './imgs';
-import { introVideoSrc } from './introVideo';
-import { sb, Order, AttFile, BUCKET } from './supabase';
+import { Startup } from './Startup';
+import { Appearance } from './Appearance';
+import { ChangePassword, RecoveryPage, ResetRequest, recoveryRequested } from './PasswordAccess';
+import { Order, AttFile, BUCKET } from './supabase';
+import { AccountPicker } from './AccountPicker';
+import { approvalRevision, copyPlan, copyRendering, originalContractor, verifiedApproval, type AdministrationApproval, type ConsultantMark, type OriginalSnapshot } from './adminCopy';
+import { AdminPanel } from './AdminPanel';
+import { activateSlot, clientForSlot, forgetSlot, initialSlot, rememberSlot, validateSelectedSession, type AccountClient } from './accountSlots';
 import { buildPdf, downloadPdf } from './pdf';
 import { OrderDetails } from './OrderDetails';
 import { FolderIcon, OrderLibrary } from './OrderLibrary';
 import { cleanEngineerName, EngineerName, MAX_ENGINEER_NAME } from './EngineerName';
-import { configuredOrderLinks, fields, linkConfigVersion, resolvedOrder } from './orderFields';
+import { configuredOrderLinks, fields, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
 
@@ -31,14 +43,14 @@ function CopyrightNotice() {
     return <p className="xl-copyright" style={{position:"relative",zIndex:1,marginBlockStart:8,textAlign:"left",color:"#f5df87",fontSize:10,lineHeight:1.4}}><bdi dir="ltr" style={{display:"inline-block"}}>© 2026 Abdelrhman Wageh</bdi></p>;
 }
 
-function Auth() {
-    const [mode, setMode] = useState<'in' | 'up'>('in');
+function Auth({sb, slot, onSelected}: {sb:AccountClient;slot:string;onSelected:(slot:string,s:Session)=>Promise<boolean>}) {
+    const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in');
     const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
     const [name, setName] = useState('');
     const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
     const go = async (e: React.FormEvent) => {
         e.preventDefault(); setErr('');
-        if (busy) return;
+        if (busy || mode === 'forgot' || !navigator.onLine) return;
         const engineerName = cleanEngineerName(name);
         if (mode === 'up' && !engineerName) { setErr('أدخل اسم المهندس.'); return; }
         setBusy(true);
@@ -50,16 +62,18 @@ function Auth() {
         } catch { setErr('تعذّر الاتصال. يُرجى إعادة المحاولة.'); }
         finally { setBusy(false); }
     };
-    return <div className="xl-app">
-        <header className="xl-hero"><span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span><img className="xl-logo" src={ajiLogo} alt="AJi" /><h1>{mode === 'in' ? 'تسجيل الدخول' : 'إنشاء حساب'}</h1><p>سجّل الدخول للوصول إلى أوامر العمل الخاصة بحسابك.</p><CopyrightNotice /></header>
-        <form className="xl-authf" onSubmit={go}>
+    return <div className="xl-app aji-signin">
+        <header className="aji-signin-brand"><img src={ajiLogo} alt="AJi" width="100" height="100" /><h1>إقفالات الموقع</h1><p>نماذج أوامر العمل</p></header>
+        {mode === 'forgot' ? <ResetRequest client={sb} online={navigator.onLine} onBack={() => setMode('in')} /> : <form className="xl-authf" onSubmit={go}>
             {mode === 'up' && <label className="xl-sel"><span>اسم المهندس</span><input className="xl-name" dir="auto" autoComplete="name" required maxLength={MAX_ENGINEER_NAME} value={name} onChange={e => setName(e.target.value)} /></label>}
             <label className="xl-sel"><span>البريد الإلكتروني</span><input className="xl-name" type="email" dir="ltr" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
             <label className="xl-sel"><span>كلمة المرور</span><input className="xl-name" type="password" dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={6} value={pw} onChange={e => setPw(e.target.value)} /></label>
             {err && <p className="xl-err" role="alert">{err}</p>}
-            <button type="submit" className="xl-go wide" disabled={busy}>{busy ? '…' : mode === 'in' ? 'دخول' : 'إنشاء الحساب'}</button>
+            {mode === 'in' && <button type="button" className="aji-login-recovery" disabled={busy} onClick={() => { setPw(''); setErr(''); setMode('forgot'); }}>نسيت كلمة المرور؟</button>}
+            <button type="submit" className="xl-go wide" disabled={busy}>{busy ? '…' : mode === 'in' ? 'تسجيل الدخول' : 'إنشاء الحساب'}</button>
             <button type="button" className="xl-pill ghost" onClick={() => { setMode(m => m === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'ليس لديك حساب؟ أنشئ حسابًا' : 'لديك حساب بالفعل؟ سجّل الدخول'}</button>
-        </form>
+        </form>}
+        <AccountPicker activeSlot={slot} session={null} sessionVerified={false} online={navigator.onLine} canOpen={()=>!busy} onSelected={onSelected} />
     </div>;
 }
 
@@ -76,13 +90,23 @@ async function compress(f: File): Promise<{ blob: Blob; name: string }> {
 }
 const safe = (n: string) => n.replace(/[^\w.\-\u0600-\u06FF]+/g, '_');
 
-function Main({ session }: { session: Session }) {
+function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountClient; slot:string; onSelected:(slot:string,s:Session)=>Promise<boolean> }) {
     const uid = session.user.id;
+    const [online, setOnline] = useState(() => navigator.onLine);
+    useEffect(() => {
+        const update = () => setOnline(navigator.onLine);
+        window.addEventListener('online', update); window.addEventListener('offline', update);
+        return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+    }, []);
+    const exportFence = useRef(new AbortController());
+    useEffect(() => { const controller = new AbortController(); exportFence.current = controller; return () => controller.abort(); }, [uid]);
+    const exportInFlight = useRef(false);
     const storedEngineerName = cleanEngineerName(session.user.user_metadata?.engineer_name);
     const [engineerName, setEngineerName] = useState(storedEngineerName);
     useEffect(() => { setEngineerName(storedEngineerName); }, [storedEngineerName]);
     const [orders, setOrders] = useState<Order[] | null>(null);
     const [curId, setCurId] = useState('');
+    const [region, setRegion] = useState<Region | ''>('');
     const [libraryOpen, setLibraryOpen] = useState(false);
     const [ordersLoadFailed, setOrdersLoadFailed] = useState(false);
     const libraryTrigger = useRef<HTMLButtonElement>(null);
@@ -98,13 +122,19 @@ function Main({ session }: { session: Session }) {
     const [status, setStatus] = useState('');
     const [saveFailures, setSaveFailures] = useState<Record<string, boolean>>({});
     const [files, setFiles] = useState<AttFile[]>([]);
+    const [attachmentError, setAttachmentError] = useState(false);
     const [busy, setBusy] = useState('');
     const [note, setNote] = useState('');
+    const [exportReview, setExportReview] = useState<ReturnType<typeof missingForExport> | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+    const [copyReference, setCopyReference] = useState<(OriginalSnapshot & {id:string;token:string}) | null>(null);
+    const [copyUnavailable, setCopyUnavailable] = useState(false);
+    const [checkedApproval, setCheckedApproval] = useState<{order:Order;approval?:AdministrationApproval} | null>(null);
+    const [showOriginal, setShowOriginal] = useState(false);
     const titleRef = useRef<HTMLHeadingElement>(null);
     const backTo = useRef<{ id: string; top: number } | null>(null);
     const inDetail = open !== null || attOpen;
-    const closeDetail = () => { setOpen(null); setAttOpen(false); };
+    const closeDetail = () => { setShowOriginal(false); setOpen(null); setAttOpen(false); };
     useLayoutEffect(() => {
         if (inDetail) {
             window.scrollTo({ top: 0, behavior: 'instant' });
@@ -130,7 +160,7 @@ function Main({ session }: { session: Session }) {
             for (;;) {
                 const offset = loaded.length;
                 const { data, error, count } = await sb.from('work_orders')
-                    .select('id,number,forms,updated_at', offset === 0 ? { count: 'exact' } : undefined)
+                    .select('id,number,forms,updated_at,aji_copy_kind', offset === 0 ? { count: 'exact' } : undefined)
                     .order('created_at').order('id').range(offset, offset + pageSize - 1);
                 if (error || !data) throw new Error('Work order list unavailable');
                 if (offset === 0) total = count;
@@ -139,8 +169,8 @@ function Main({ session }: { session: Session }) {
                 if (total === null && data.length < pageSize) break;
                 if (data.length === 0) throw new Error('Incomplete work order list');
             }
-            setOrders(loaded);
-        } catch { setOrdersLoadFailed(true); }
+            setOrders(loaded); return loaded;
+        } catch { setOrdersLoadFailed(true); return undefined; }
     }, []);
     useEffect(() => { load(); }, [load]);
 
@@ -173,9 +203,31 @@ function Main({ session }: { session: Session }) {
         return () => { document.removeEventListener('visibilitychange', h); window.removeEventListener('pagehide', h); };
     }, [flush]);
 
-    const cur = orders?.find(o => o.id === curId);
-    const sheets = cur ? templateSheets(cur.forms) : SHEETS;
+    const activeCatalog = region ? catalogFor(region) : null;
+    const regionOrders = region ? (orders || []).filter(o => regionOf(o.forms) === region) : [];
+    const cur = regionOrders.find(o => o.id === curId);
+    const adminCopy = cur?.aji_copy_kind === 'administration';
+    useEffect(() => {
+        setCopyReference(null); setCopyUnavailable(false); setShowOriginal(false);
+        if (!adminCopy || !online || !curId) return;
+        const gate = new AbortController(), token = session.access_token;
+        void (async () => {
+            try {
+                const status = await sb.rpc('aji_admin_status').abortSignal(gate.signal);
+                if (gate.signal.aborted || status.error || status.data?.state !== 'ready') throw Error('Admin review unavailable');
+                const {data,error} = await sb.rpc('aji_admin_copy_reference',{copy_id:curId}).abortSignal(gate.signal);
+                if (gate.signal.aborted || error || typeof data?.sourceNumber!=='string' || !Array.isArray(data?.forms?.list)) throw Error('Missing source');
+                setCopyReference({id:curId,token,number:data.sourceNumber,forms:migrateForms(data.forms)});
+            } catch { if (!gate.signal.aborted) setCopyUnavailable(true); }
+        })();
+        return () => gate.abort();
+    }, [sb, curId, adminCopy, online, session.access_token]);
+    const source = adminCopy && online && copyReference?.id===curId && copyReference.token===session.access_token ? copyReference : undefined;
+    const canEdit = !adminCopy || !!source;
+    const orderCatalog = cur ? catalogFor(regionOf(cur.forms)) : activeCatalog;
+    const sheets = cur ? templateSheets(cur.forms) : activeCatalog?.sheets ?? [];
     const update = (id: string, f: (o: Order) => Order) => {
+        if (id === curId && !canEdit) return;
         setOrders(os => (os || []).map(o => {
             if (o.id !== id) return o;
             const n = f(o); if (n === o) return o;
@@ -184,10 +236,23 @@ function Main({ session }: { session: Session }) {
             return n;
         }));
     };
-    const { all, signatures, linked, referenceEdits } = resolvedOrder(cur, sheets);
+    const plan = useMemo(() => cur && source ? copyPlan(cur, source, sheets) : undefined, [cur,source,sheets]);
+    useEffect(() => {
+        if (!cur || !source) return;
+        let canceled = false;
+        void verifiedApproval(cur).then(approval=>{ if (!canceled) setCheckedApproval({order:cur,approval}); }).catch(()=>{if(!canceled)setCheckedApproval({order:cur});});
+        return () => { canceled=true; };
+    }, [cur, source]);
+    const approval = checkedApproval?.order === cur ? checkedApproval?.approval : undefined;
+    const projected = useMemo(() => cur && plan ? copyRendering(cur, plan, approval, sheets) : undefined, [cur,plan,approval,sheets]);
+    const { all, signatures, linked, referenceEdits } = projected ?? resolvedOrder(cur, sheets);
     const setEdits = (i: number) => (f: (p: Edits) => Edits) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, edits: { ...o.forms.edits, [i]: f(o.forms.edits[i] || {}) } } }));
-    const over: Record<string, Item[]> = (cur?.forms as any)?.over || {};
-    const setItemsFor = (i: number) => (f: (p: Item[]) => Item[]) => cur && update(cur.id, o => ({ ...o, forms: { ...o.forms, over: { ...(o.forms as any).over, [i]: f(((o.forms as any).over || {})[i] || []) } } as any }));
+    const over: Record<string, Item[]> = projected?.items ?? cur?.forms.over ?? {};
+    const setItemsFor = (i: number) => (f: (p: Item[]) => Item[]) => cur && update(cur.id, o => {
+        const previous = o.forms.over?.[i] ?? [];
+        const next = adminCopy ? [...previous.filter(row=>row.k==='s'), ...f(previous.filter(row=>row.k==='t')).filter(row=>row.k==='t')] : f(previous);
+        return { ...o, forms: { ...o.forms, over: { ...o.forms.over, [i]: next } } };
+    });
     const setAutoSignFor = (i: number) => (key: string, patch: SignatureAdjustment) => {
         if (!cur) return;
         const name = sheets[i].orig;
@@ -197,7 +262,7 @@ function Main({ session }: { session: Session }) {
         });
     };
     const addForm = (template: Sheet) => {
-        if (!cur) return;
+        if (!cur || !orderCatalog) return;
         const existing = sheets.findIndex(s => s.orig === template.orig);
         if (existing >= 0) {
             update(cur.id, o => o.forms.list.includes(existing) ? o : { ...o, forms: { ...o.forms,
@@ -207,17 +272,17 @@ function Main({ session }: { session: Session }) {
             return;
         }
         let currentLinks;
-        try { currentLinks = configuredOrderLinks(); }
+        try { currentLinks = configuredOrderLinks(orderCatalog.sheets, orderCatalog.mapping); }
         catch { setNote('تعذّر ربط النموذج الجديد. يُرجى مراجعة مسؤول البرنامج.'); return; }
         update(cur.id, o => {
             const pinned = templateSheets(o.forms);
-            if (!availableAdditions(pinned).some(s => s.orig === template.orig)) return o;
+            if (!availableAdditions(pinned, orderCatalog.sheets).some(s => s.orig === template.orig)) return o;
             const ownLinks = currentLinks[template.orig];
             return { ...o, forms: { ...o.forms,
                 list: [...o.forms.list, pinned.length],
                 edits: seedCheckboxDefaults(o.forms.edits, pinned.length, template),
                 names: [...pinned.map(s => s.name), template.name],
-                addedTemplates: [...o.forms.addedTemplates ?? [], { revision: CURRENT_TEMPLATE_REVISION, orig: template.orig, referenceLinks: currentLinks }],
+                addedTemplates: [...o.forms.addedTemplates ?? [], { revision: orderCatalog.revision, orig: template.orig, referenceLinks: currentLinks }],
                 ...(ownLinks ? { links: { ...o.forms.links, [template.orig]: ownLinks } } : {}),
             } };
         });
@@ -234,13 +299,13 @@ function Main({ session }: { session: Session }) {
     });
 
     const addOrder = async (number: string, details: Details) => {
-        if (creatingLock.current) return;
+        if (creatingLock.current || !region || !activeCatalog) return;
         creatingLock.current = true; setCreating(true); setNote('');
         let links;
-        try { links = configuredOrderLinks(); }
+        try { links = configuredOrderLinks(activeCatalog.sheets, activeCatalog.mapping); }
         catch { setNote('تعذّر ربط النماذج. يُرجى مراجعة مسؤول البرنامج.'); creatingLock.current = false; setCreating(false); return; }
         try {
-            const { data, error } = await sb.from('work_orders').insert({ number, forms: { v: 2, list: [], edits: {}, over: {}, names: SHEETS.map(x => x.name), details, links, linkConfigVersion, templateRevision: CURRENT_TEMPLATE_REVISION } }).select('id,number,forms,updated_at').single();
+            const { data, error } = await sb.from('work_orders').insert({ number, forms: { v: 2, list: [], edits: {}, over: {}, names: activeCatalog.sheets.map(x => x.name), details, links, linkConfigVersion: activeCatalog.mapping.version, templateRevision: activeCatalog.revision, archiveRegion: region, workState: 'new' } }).select('id,number,forms,updated_at').single();
             if (error || !data) { setNote('تعذر الإضافة: ' + (error?.message || 'لم تُسترجع بيانات أمر العمل بعد الحفظ.')); return; }
             setOrders(os => [...(os || []), data as Order]); setCurId((data as Order).id); setAdding(false); setEdit(true);
             window.scrollTo({ top: 0, behavior: 'auto' });
@@ -255,19 +320,24 @@ function Main({ session }: { session: Session }) {
         setOrders(os => (os || []).filter(o => o.id !== cur.id)); setCurId(''); setConfirmDel(false); setEdit(false);
     };
 
+    const attachmentLoad = useRef(0);
     const loadFiles = useCallback(async () => {
+        const epoch = ++attachmentLoad.current;
         if (!curId) return setFiles([]);
-        const { data } = await sb.storage.from(BUCKET).list(`${uid}/${curId}`, { sortBy: { column: 'name', order: 'asc' } });
-        const list: AttFile[] = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder').map(f => ({ name: f.name.replace(/^\d+_/, ''), path: `${uid}/${curId}/${f.name}`, img: /\.(jpe?g|png|gif|webp|heic)$/i.test(f.name) }));
-        const urls = await Promise.all(list.map(f => f.img ? sb.storage.from(BUCKET).createSignedUrl(f.path, 3600) : Promise.resolve({ data: null } as any)));
-        list.forEach((f, i) => { f.url = urls[i].data?.signedUrl; });
-        setFiles(list);
-    }, [curId, uid]);
-    useEffect(() => { loadFiles(); }, [loadFiles]);
+        try {
+            const objects = await listOrderAttachments(sb, uid, curId);
+            const files: AttFile[] = objects.map(o=>({name:attachmentLabel(o.name), path:`${uid}/${curId}/${o.name}`, img:isAttachmentPhoto(o.name)}));
+            const urls = await Promise.all(files.map(f=>f.img ? sb.storage.from(BUCKET).createSignedUrl(f.path,3600) : Promise.resolve({data:null})));
+            if (epoch !== attachmentLoad.current) return;
+            files.forEach((f,i)=>{f.url=urls[i].data?.signedUrl;});
+            setFiles(files); setAttachmentError(false);
+        } catch { if (epoch === attachmentLoad.current) setAttachmentError(true); }
+    }, [curId, uid, sb]);
+    useEffect(() => { setFiles([]); setAttachmentError(false); void loadFiles(); return () => { ++attachmentLoad.current; }; }, [loadFiles]);
 
     const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const picked = Array.from(e.target.files || []); e.target.value = '';
-        if (!picked.length || !curId) return;
+        if (!picked.length || !curId || adminCopy || busy || !online) return;
         setBusy('جارٍ رفع المرفقات…'); setNote('');
         for (const f of picked) {
             const { blob, name } = await compress(f);
@@ -276,76 +346,163 @@ function Main({ session }: { session: Session }) {
         }
         setBusy(''); loadFiles();
     };
-    const delFile = async (f: AttFile) => { await sb.storage.from(BUCKET).remove([f.path]); loadFiles(); };
-
-    const exportAll = async () => {
-        if (!cur) return; setNote(''); setBusy('جارٍ إعداد ملف PDF…');
+    const delFile = async (f: AttFile) => {
+        if (adminCopy || busy || !online || !f.path.startsWith(`${uid}/${curId}/`)) return;
+        setNote(''); setBusy('جارٍ حذف المرفق…');
         try {
-            if (latest.current[cur.id] || saving.current[cur.id]) await flush(cur.id);
-            const { data } = await sb.storage.from(BUCKET).list(`${uid}/${cur.id}`, { sortBy: { column: 'name', order: 'asc' } });
-            const fl: AttFile[] = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder').map(f => ({ name: f.name, path: `${uid}/${cur.id}/${f.name}`, img: /\.(jpe?g|png|gif|webp)$/i.test(f.name) }));
-            const bytes = await buildPdf(cur.forms.list, all, over, fl, setBusy, signatures, sheets, referenceEdits);
-            { const base = String(cur.number || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120) || 'أمر عمل'; downloadPdf(bytes, base + '.pdf'); }
-            setNote('تم إعداد ملف PDF ✓ (النماذج + ' + fl.length + ' مرفق)');
-        } catch (e: any) { setNote('تعذّر إعداد ملف PDF: ' + (e?.message || e)); }
-        setBusy('');
+            const {data,error} = await sb.storage.from(BUCKET).remove([f.path]);
+            if (error || !data?.length) throw Error('No deletion acknowledgement');
+            await loadFiles();
+        } catch { setNote(`تعذّر حذف المرفق: ${f.name}.`); }
+        finally { setBusy(''); }
+    };
+
+    const exportAll = async (confirmed = false) => {
+        if (!cur || exportInFlight.current) return;
+        let archiveGate: {revision?:string} | undefined;
+        if (adminCopy) {
+            if (!canEdit || !plan || !projected) { setNote('تعذّر التحقق من مرجع النسخة الإدارية. لم يبدأ التصدير.'); return; }
+            if (plan.changed.size && !approval) { setNote('احفظ اسم ممثل الاستشاري وتوقيعه الجديد قبل التصدير.'); return; }
+            if (projected.missing.length) { setNote('بعض النماذج لا تتضمن خانة توقيع متوافقة. لم يبدأ التصدير.'); return; }
+        }
+        if (!confirmed) {
+            const missing = missingForExport(cur, sheets, all, referenceEdits);
+            if (missing.length) { setExportReview(missing); return; }
+        }
+        exportInFlight.current = true; setNote(''); setBusy('جارٍ إعداد ملف PDF…');
+        const fence = exportFence.current.signal;
+        try {
+            if (!(await flush(cur.id))) throw new Error('تعذّر حفظ آخر التعديلات.');
+            if (adminCopy) {
+                if (!(await validateSelectedSession(sb,session)) || fence.aborted) return;
+                const {data,error} = await sb.rpc('aji_admin_can_archive_copy',{copy_ref:cur.id,require_approval:true,approval_revision:approval?.revision ?? null}).abortSignal(fence);
+                if (error || data !== true || fence.aborted) { setNote('تحقّق من حساب الإدارة واحفظ توقيع ممثل الاستشاري الجديد قبل التصدير.'); return; }
+                archiveGate={revision:approval?.revision};
+            }
+            const objects = await listOrderAttachments(sb, uid, cur.id);
+            const files = objects.map(item => ({name:item.name,path:`${uid}/${cur.id}/${item.name}`,img:isAttachmentPhoto(item.name)}));
+            const bytes = await buildPdf(sb, cur.forms.list, all, over, files, setBusy, signatures, sheets, referenceEdits, projected?.localEdits);
+            if (fence.aborted) return;
+            const basename = displayOrderNumber(cur.number, cur.forms.details?.kind).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120) || 'أمر عمل';
+            setBusy('جارٍ إرسال ملف PDF إلى الأرشيف…');
+            let state: keyof typeof archiveStateText = 'unconfirmed';
+            try { state = await queueNumberedExport(sb, cur, objects, bytes, fence, archiveGate); } catch { /* Keep local download, without claiming an archive. */ }
+            if (!fence.aborted) { downloadPdf(bytes, basename + '.pdf'); setNote(archiveStateText[state]); }
+        } catch (e: any) { if (!fence.aborted) setNote('تعذّر إعداد ملف PDF: ' + (e?.message || e)); }
+        finally { exportInFlight.current = false; if (!fence.aborted) setBusy(''); }
     };
 
     const shown = [...sheets.map((s, i) => ({ s, i, fresh: false })),
-        ...availableAdditions(sheets).map(s => ({ s, i: -1, fresh: true }))].filter(({ s }) => s.name.includes(q.trim()));
+        ...availableAdditions(sheets, orderCatalog?.sheets || []).map(s => ({ s, i: -1, fresh: true }))].filter(({ s }) => s.name.includes(q.trim()));
     const closeLibrary = () => { setLibraryOpen(false); requestAnimationFrame(() => libraryTrigger.current?.focus({ preventScroll: true })); };
-    const selectOrder = (id: string) => { setCurId(id); setEdit(false); setConfirmDel(false); setEditingDetails(false); setAdding(false); setNote(''); };
+    const resetOrderView = (id: string) => { setCurId(id); setEdit(false); setConfirmDel(false); setEditingDetails(false); setAdding(false); setNote(''); setShowOriginal(false); setOpen(null); setAttOpen(false); };
+    const drainSaves = async () => (await Promise.all([...new Set([...Object.keys(latest.current), ...Object.keys(saving.current)])].map(flush))).every(Boolean);
+    const leaving = useRef(false);
+    const leaveOverview = async (action: () => void) => {
+        if (creating || busy || leaving.current) return;
+        leaving.current = true;
+        try { if (await drainSaves()) action(); } finally { leaving.current = false; }
+    };
+    const selectOrder = (id: string) => {
+        if (!region || (id && !regionOrders.some(o => o.id === id))) return;
+        void leaveOverview(() => resetOrderView(id));
+    };
+    const changeRegion = (next: Region) => {
+        if (next !== region) void leaveOverview(() => { setRegion(next); setLibraryOpen(false); resetOrderView(''); });
+    };
+    const onCopied = async (id: string) => {
+        const copied = (await load())?.find(row=>row.id===id && row.aji_copy_kind==='administration');
+        if (!copied || !region || regionOf(copied.forms) !== region) return false;
+        resetOrderView(copied.id); return true;
+    };
     if (!orders) return <div className="xl-app">{ordersLoadFailed
         ? <div className="xl-emptyc"><b role="alert">تعذّر تحميل أوامر العمل.</b><button className="xl-pill" type="button" onClick={load}>إعادة المحاولة</button></div>
         : <p className="xl-saved" role="status">جارٍ التحميل…</p>}</div>;
-    return <div className="xl-app">
-        <header className="xl-hero">
-            {!inDetail && <span className="xl-brand"><span className="xl-kicker">نماذج الموقع</span></span>}
+    const picker = (compact=false) => <AccountPicker compact={compact} activeSlot={slot} session={session} sessionVerified={true} online={online}
+        canOpen={()=>!exportInFlight.current && !creating && !busy} onSelected={async(next, selected)=>!exportInFlight.current && !creating && !busy && await drainSaves() && await onSelected(next, selected)} />;
+    const overview = !!cur && !inDetail;
+    return <div className={`xl-app aji-workspace${inDetail?' aji-in-detail':overview?' aji-compact-overview':''}`}>
+        {inDetail && cur ? <>
+            <header className="aji-detail-mast"><img src={ajiLogo} alt="AJi"/><div><span>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number,cur.forms.details?.kind)}</bdi></span><h1 ref={titleRef} tabIndex={-1}>{attOpen?'المرفقات':open!==null?sheets[open].name:''}</h1></div>{picker(true)}</header>
+            <nav className="aji-detail-nav" aria-label="التنقل والحساب"><button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg> الرئيسية</button>{attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}</nav>
+        </> : overview && cur ? <header className="aji-overview-title">
+            <div><h1>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></h1>
+                {cur.forms.details?.location && <p>{cur.forms.details.location}</p>}</div>
+            <nav className="aji-overview-nav" aria-label="التنقل والحساب">
+                <button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><Ico d="M3 10l9-7 9 7v11h-6v-7H9v7H3z" /> الرئيسية</button>{picker(true)}
+            </nav>
+        </header> : <header className="xl-hero aji-mast">
+            {!inDetail && <span className="xl-brand"><span className="xl-kicker">إقفالات الموقع</span></span>}
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
-            <h1 ref={titleRef} tabIndex={inDetail ? -1 : undefined}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? `أمر العمل ${cur.number}` : 'نماذج أوامر العمل')}</h1>
-            {inDetail && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
-            {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختر رقم أمر العمل أو أضف أمر عمل جديدًا.'}</p>}
+            <h1 ref={titleRef} tabIndex={inDetail ? -1 : undefined}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? <>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></> : 'نماذج أوامر العمل')}</h1>
+            {attOpen && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
+            {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختر الإدارة للبدء.'}</p>}
             {open === null && !attOpen && !cur && <CopyrightNotice />}
-        </header>
-        <div className="xl-user"><span dir="ltr">{session.user.email}</span><button type="button" className="xl-pill ghost" onClick={async () => { const ids = new Set([...Object.keys(latest.current), ...Object.keys(saving.current)]); if ((await Promise.all([...ids].map(flush))).every(Boolean)) await sb.auth.signOut(); }}>خروج</button></div>
+        </header>}
+        {!cur && !inDetail && <div className="xl-user aji-account-card"><div className="xl-home-email-row">{picker()}</div>
+            <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} />
+            <div className="aji-account-actions"><ChangePassword client={sb} disabled={!!busy || creating} /><button type="button" className="xl-pill ghost aji-logout" onClick={async () => {
+                if (exportInFlight.current || creating || busy || !(await drainSaves())) return;
+                const result = await sb.auth.signOut({scope:'local'});
+                if (!result.error) forgetSlot(slot);
+            }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M13 5H5v14h8m3-11 4 4-4 4m4-4H9"/></svg>خروج</button></div></div>}
 
-        <div hidden={!!cur || inDetail}><EngineerName name={engineerName} onSaved={setEngineerName} /></div>
         {open === null && !attOpen && <>
-            <div className="xl-box2">
-                <label className="xl-sel"><span>رقم أمر العمل</span>
-                    <select aria-label="رقم أمر العمل" disabled={creating} value={curId} onChange={e => selectOrder(e.target.value)}>
+            {!cur && <RegionGate value={region} onChange={changeRegion} disabled={creating || !!busy} />}
+            {<div className="xl-box2">
+                <label className="xl-sel"><span className="aji-order-picker-label">رقم أمر العمل</span>
+                    <select aria-label="رقم أمر العمل" disabled={creating || !activeCatalog} value={curId} onChange={e => selectOrder(e.target.value)}>
                         <option value="">اختر رقم أمر العمل</option>
-                        {orders.map(t => <option key={t.id} value={t.id}>{t.number}</option>)}
+                        {regionOrders.map(t => <option key={t.id} value={t.id}>{`\u2066${displayOrderNumber(t.number, t.forms.details?.kind)}\u2069`}</option>)}
                     </select>
                 </label>
-                <button type="button" className="xl-add" disabled={creating} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : '+ أمر عمل جديد'}</button>
-            </div>
-            {!adding && !editingDetails && <button type="button" ref={libraryTrigger} className="wo-library-trigger" aria-haspopup="dialog" onClick={() => setLibraryOpen(true)}>
-                <FolderIcon /><span>كل أوامر العمل</span><span className="wo-library-trigger-count" aria-hidden="true">{orders.length}</span>
+                {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : '+ أمر عمل جديد'}</button>}
+            </div>}
+            {!cur && activeCatalog && !adding && !editingDetails && <button type="button" ref={libraryTrigger} className="wo-library-trigger" aria-haspopup="dialog" onClick={() => setLibraryOpen(true)}>
+                <FolderIcon /><span>كل أوامر العمل</span><span className="wo-library-trigger-count" aria-hidden="true">{regionOrders.length}</span>
             </button>}
-            {libraryOpen && <OrderLibrary orders={orders} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
+            {libraryOpen && <OrderLibrary orders={regionOrders} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
-            {cur && !adding && <div className="wo-actions">
+            {!cur && !adding && !!region && <AdminPanel key={region} region={region} client={sb} uid={uid} online={online} validated={true} sessionKey={slot+':'+uid} onCopied={onCopied} />}
+            {adminCopy && <div className="xl-warn" role="status"><strong>نسخة الإدارة</strong><p>{source ? <>مرجع الأصل: <bdi>{source.number}</bdi></> : copyUnavailable ? 'تعذّر تحميل مرجع الأصل.' : 'جارٍ التحقق من مرجع الأصل…'}</p></div>}
+            {cur && !adminCopy && !adding && !editingDetails && !edit && <section className="aji-state-card" aria-label="حالة أمر العمل"><label>حالة الأمر
+                <select aria-label="حالة الأمر" className="aji-state-select" disabled={!!busy} value={workStateOf(cur.forms.workState)} onChange={e => {
+                    const next = e.currentTarget.value; if (isWorkState(next)) update(cur.id, o => ({ ...o, forms: { ...o.forms, workState: next } }));
+                }}>{Object.entries(workStates).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            </label></section>}
+            {cur && canEdit && !adding && <div className="wo-actions">
                 <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'تعديل بيانات أمر العمل'}</button>
                 <span>{cur.forms.linkConfigVersion ? 'تتحدّث الحقول المرتبطة فقط.' : 'البيانات اليدوية في النماذج القديمة لا تتغيّر.'}</span>
             </div>}
-            {cur && !adding && editingDetails && <OrderDetails key={cur.id} number={cur.number} value={cur.forms.details || {}} busy={false} editing onSave={(number, details) => {
-                update(cur.id, o => ({ ...o, number, forms: { ...o.forms, details } })); setEditingDetails(false);
+            {cur && canEdit && !adding && editingDetails && <OrderDetails key={cur.id} number={cur.number} value={cur.forms.details || {}} busy={!!busy} editing admin={source?{source:originalContractor(source),saved:cur.forms.administrationApproval,valid:!!approval}:undefined} onSave={async (number, details, mark?: ConsultantMark | null) => {
+                if (!adminCopy) {
+                    update(cur.id, o => ({ ...o, number, forms: { ...o.forms, details } })); setEditingDetails(false); return;
+                }
+                if (!source || !online || busy) return;
+                setBusy('جارٍ حفظ التعديلات…');
+                try {
+                    const snapshot = {...cur,number,forms:{...cur.forms,details,...(mark===null?{administrationApproval:undefined}:{})}};
+                    if (mark) snapshot.forms.administrationApproval = {...mark,action:'apply-signature-v1',revision:await approvalRevision(snapshot,mark)};
+                    if (exportFence.current.signal.aborted || !(await validateSelectedSession(sb,session))) return;
+                    update(cur.id,()=>snapshot); setEditingDetails(false);
+                } catch { setNote('تعذّر حفظ التوقيع. حاول مرة أخرى.'); }
+                finally { setBusy(''); }
             }} />}
 
-            {!cur && !adding && <div className="xl-emptyc">
+
+            {!cur && activeCatalog && !adding && <div className="xl-emptyc">
                 <div className="xl-bubble"><Ico d={doc} /></div>
-                <b>{orders.length ? 'اختر أمر عمل' : 'لا توجد أوامر عمل بعد'}</b>
-                <span>{orders.length ? 'اختر أمر عمل من القائمة لعرض نماذجه.' : 'اضغط على «أمر عمل جديد»، وأدخل رقمه، ثم اختر النماذج المطلوبة.'}</span>
+                <b>{regionOrders.length ? 'اختر أمر عمل' : 'لا توجد أوامر عمل بعد'}</b>
+                <span>{regionOrders.length ? 'اختر أمر عمل من القائمة لعرض نماذجه.' : 'اضغط على «أمر عمل جديد»، وأدخل رقمه، ثم اختر النماذج المطلوبة.'}</span>
             </div>}
 
             {cur && !adding && !editingDetails && <>
-                <div className="xl-bar">
+                {canEdit && <div className="xl-bar">
                     <button type="button" className={edit ? 'xl-pill on' : 'xl-pill'} onClick={() => setEdit(e => !e)}>{edit ? '✓ تم' : 'تعديل النماذج'}</button>
-                    {confirmDel
+                    {!adminCopy && (confirmDel
                         ? <><span>حذف أمر العمل بكل بياناته ومرفقاته؟</span><button type="button" className="xl-pill danger" onClick={delOrder}>تأكيد الحذف</button><button type="button" className="xl-pill" onClick={() => setConfirmDel(false)}>رجوع</button></>
-                        : <button type="button" className="xl-pill ghost" onClick={() => setConfirmDel(true)}>حذف</button>}
-                </div>
+                        : <button type="button" className="xl-pill ghost" onClick={() => setConfirmDel(true)}>حذف</button>)}
+                </div>}
 
                 {edit && <div className="xl-panels">
                     <section className="xl-panel">
@@ -378,6 +535,7 @@ function Main({ session }: { session: Session }) {
                     </section>
                 </div>}
 
+                {!edit && <h2 className="aji-overview-forms-heading">نماذج أمر العمل</h2>}
                 {!edit && <div className="xl-cards">
                     {cur.forms.list.length === 0 && <div className="xl-emptyc"><div className="xl-bubble"><Ico d={doc} /></div><b>لم تُضف نماذج بعد</b><span>اضغط على «تعديل النماذج» وأضف النماذج المطلوبة.</span></div>}
                     {cur.forms.list.map((i, n) => <button type="button" key={i} className="xl-form" id={`order-form-${i}`} onClick={e => { backTo.current = { id: e.currentTarget.id, top: window.scrollY }; setOpen(i); }}>
@@ -385,30 +543,45 @@ function Main({ session }: { session: Session }) {
                         <span className="xl-ft"><b>{sheets[i].name}</b><small>نموذج {n + 1}</small></span>
                         <span className="xl-fc">‹</span>
                     </button>)}
-                    <button type="button" className="xl-form att" id="order-attachments" onClick={e => { backTo.current = { id: e.currentTarget.id, top: window.scrollY }; setAttOpen(true); }}>
-                        <span className="xl-fi">📂</span>
+                    {<button type="button" className="xl-form att" id="order-attachments" onClick={e => { backTo.current = { id: e.currentTarget.id, top: window.scrollY }; setAttOpen(true); }}>
+                        <span className="xl-fi"><Ico d="M21.4 11.6 12 21a6 6 0 0 1-8.5-8.5l10-10a4 4 0 1 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8l9.1-9.1" /></span>
                         <span className="xl-ft"><b>المرفقات</b><small>{files.length} ملف</small></span>
                         <span className="xl-fc">‹</span>
-                    </button>
+                    </button>}
                 </div>}
-                {!edit && cur.forms.list.length > 0 && <div className="xl-export">
-                    <button type="button" className="xl-go wide" disabled={!!busy} onClick={exportAll}>{busy || '📄 تصدير النماذج والمرفقات PDF'}</button>
-                </div>}
+                {canEdit && !edit && cur.forms.list.length > 0 && <section className="aji-overview-workflow" aria-label="حفظ وتصدير أمر العمل">
+                    <button type="button" className="xl-pill" disabled={!online || !!busy} onClick={async ()=>{
+                        const pending = latest.current[cur.id] || saving.current[cur.id];
+                        if (pending) await flush(cur.id); else setStatus('لا توجد تعديلات بانتظار الحفظ');
+                    }}>حفظ</button>
+                    <button type="button" className="xl-go wide" disabled={!!busy} onClick={() => void exportAll()}>{busy || 'تصدير PDF'}</button>
+                </section>}
             </>}
         </>}
 
         {open === null && attOpen && cur && <section className="xl-atts">
             <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={onPick} />
-            <button type="button" className="xl-go wide" disabled={!!busy} onClick={() => fileRef.current?.click()}>{busy || '📂 إرفاق صور أو ملفات'}</button>
+            <button type="button" className="xl-go wide" disabled={!!busy || adminCopy || !online} onClick={() => fileRef.current?.click()}>{busy || '📂 إرفاق صور أو ملفات'}</button>
             <h3>المرفقات ({files.length})</h3>
-            {files.length === 0 && <p>لا توجد مرفقات بعد. تُضاف المرفقات إلى نهاية ملف PDF بعد النماذج.</p>}
+            {attachmentError && <p role="alert">تعذّر تحميل قائمة المرفقات. <button type="button" className="xl-pill" onClick={()=>void loadFiles()}>إعادة المحاولة</button></p>}
+            {!attachmentError && files.length === 0 && <p>لا توجد مرفقات بعد. تُضاف المرفقات إلى نهاية ملف PDF بعد النماذج.</p>}
             {files.map(a => <figure key={a.path}>
                 {a.img && a.url ? <img src={a.url} alt={a.name} /> : <div className="xl-file">{a.img ? 'صورة' : 'PDF'} · {a.name}</div>}
-                <figcaption><span>{a.name}</span><button type="button" onClick={() => delFile(a)}>حذف</button></figcaption>
+                <figcaption><span>{a.name}</span><button type="button" disabled={!!busy || adminCopy || !online} onClick={() => delFile(a)}>حذف</button></figcaption>
             </figure>)}
         </section>}
 
-        {open !== null && cur && <SheetView key={open} si={open} onBack={closeDetail} all={all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} signatures={signatures[open]} setAutoSignature={setAutoSignFor(open)} sheets={sheets} referenceEdits={referenceEdits[open]} targets={Object.fromEntries(Object.entries(linked[open]).map(([key, field]) => [key, fields[field!]]))} />}
+        {open !== null && cur && <>
+            {adminCopy && <div className="xl-panel aji-copy-reference"><strong>{showOriginal?'النموذج الأصلي للرجوع إليه فقط':'نسخة الإدارة'}</strong>
+                {copyUnavailable ? <p role="alert">تعذّر تحميل مرجع التوقيع الأصلي. التوقيعات مخفية في هذه النسخة.</p> : !source && <p role="status">جارٍ تحميل مرجع النموذج…</p>}
+                {!showOriginal && plan?.changed.has(open) && <p role="status">عُدّل النموذج. يبقى توقيع المقاول المرتبط بخانته كما في الأصل، ويحتاج النموذج إلى توقيع الاستشاري الجديد.</p>}
+                {plan?.originalIndexes.has(open) && <button type="button" className="xl-pill" onClick={()=>setShowOriginal(flag=>!flag)}>{showOriginal?'العودة إلى نسخة الإدارة':'عرض النموذج الأصلي'}</button>}
+            </div>}
+            {showOriginal && plan && plan.originalIndexes.has(open) ? <SheetView key={'original:'+open} si={plan.originalIndexes.get(open)!} readOnly onBack={closeDetail} all={plan.original.all} setEdits={()=>{}} items={plan.source.forms.over?.[plan.originalIndexes.get(open)!] ?? []} signatures={plan.original.signatures[plan.originalIndexes.get(open)!]} sheets={plan.sourceSheets} referenceEdits={plan.original.referenceEdits[plan.originalIndexes.get(open)!]} />
+            : <SheetView key={open} si={open} readOnly={!canEdit} readOnlySignatures={adminCopy} onBack={closeDetail} all={projected?.localEdits[open] ?? all} setEdits={setEdits(open)} items={over[open] || []} setItems={setItemsFor(open)} signatures={signatures[open]} setAutoSignature={adminCopy?undefined:setAutoSignFor(open)} sheets={sheets} referenceEdits={referenceEdits[open]} targets={Object.fromEntries(Object.entries(linked[open]).map(([key, field]) => [key, fields[field!]]))} />}
+        </>}
+
+        {exportReview && <ExportReview missing={exportReview} onClose={() => setExportReview(null)} onConfirm={() => { setExportReview(null); void exportAll(true); }} />}
         {note && <p className="xl-warn" role="status">{note}</p>}
         {cur && saveFailures[cur.id] && <button type="button" className="xl-pill" onClick={() => flush(cur.id)}>إعادة محاولة الحفظ</button>}
         <p className="xl-saved" role="status">{status}</p>
@@ -438,55 +611,37 @@ export function migrateForms(raw: any): any {
     const legacy = f.legacy || { v: f.v || 1, list: f.list || [], edits: f.edits || {}, over: f.over || {}, names: src, lost: lostIdx };
     return { ...f, v: 2, list, edits, over, names: sheets.map((x: any) => x.name), legacy };
 }
-// Intro splash: the AJi logo rises softly while a band of light sweeps across it,
-// unveiling the letters one by one, then a gentle sheen and a smooth fade into the app.
-// Shown once per app open; CSS-only motion (no libs, no video).
-function Splash() {
-    const [rm] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const [mode, setMode] = useState<'video' | 'css'>(rm ? 'css' : 'video');
-    const [phase, setPhase] = useState<'in' | 'out' | 'gone'>('in');
-    const vref = useRef<HTMLVideoElement | null>(null);
-    const videoOut = useCallback(() => { setPhase('out'); setTimeout(() => setPhase('gone'), 600); }, []);
-    useEffect(() => {
-        if (mode === 'css') {
-            const t1 = setTimeout(() => setPhase('out'), rm ? 700 : 2200);
-            const t2 = setTimeout(() => setPhase('gone'), rm ? 1100 : 2850);
-            return () => { clearTimeout(t1); clearTimeout(t2); };
-        }
-        // video mode: fall back to the CSS reveal if the clip can't play, and never stay stuck
-        const wd = setTimeout(() => { const v = vref.current; if (!v || v.readyState < 3) setMode('css'); }, 2500);
-        const mx = setTimeout(videoOut, 6000);
-        return () => { clearTimeout(wd); clearTimeout(mx); };
-    }, [mode, rm, videoOut]);
-    if (phase === 'gone') return null;
-    return <div className={`xl-splash ${phase} ${mode === 'video' ? 'vid' : ''}`} aria-hidden="true">
-        {mode === 'video' ? (
-            <video ref={vref} className="xl-splash-video" src={introVideoSrc} muted playsInline autoPlay preload="auto"
-                onEnded={videoOut}
-                onError={() => setMode('css')}
-                onCanPlay={e => { e.currentTarget.play().catch(() => setMode('css')); }} />
-        ) : (<>
-            <div className="xl-splash-glow" />
-            <div className="xl-splash-mark">
-                <img className="xl-splash-logo" src={ajiLogo} alt="" />
-                <div className="xl-splash-beam" />
-            </div>
-        </>)}
-    </div>;
-}
-// Bump on every deploy. The app fetches itself with no-store and reloads when a newer build is live,
-// so phones (Safari cache / home-screen icon) pick up new versions within seconds of opening.
-// Self-update/auto-reload removed: it could reload the page under the user on iOS.
-// The app updates on normal opens; GitHub Pages caches index.html for at most 10 minutes.
-export function App() {
+function AccountApp() {
+    const [slot, setSlot] = useState(initialSlot);
     const [session, setSession] = useState<Session | null | undefined>(undefined);
+    const sb = clientForSlot(slot);
     useEffect(() => {
-        sb.auth.getSession().then(({ data }) => setSession(data.session));
-        const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
-        return () => data.subscription.unsubscribe();
-    }, []);
+        let alive=true, sequence=0;
+        const accept = (s: Session | null) => {
+            const index=++sequence;
+            if (!s) { if(alive) setSession(null); return; }
+            // Auth notifications run under the SDK lock. Validate outside that callback.
+            setTimeout(() => { void validateSelectedSession(sb,s).then(verified=>{
+                if (alive && sequence===index) {
+                    if (verified) rememberSlot(slot,s);
+                    setSession(verified ? s : null);
+                }
+            }).catch(()=>{ if (alive && sequence===index) setSession(null); }); },0);
+        };
+        const { data } = sb.auth.onAuthStateChange((_e, s) => accept(s));
+        return () => { alive = false; data.subscription.unsubscribe(); };
+    }, [sb, slot]);
+    const onSelected = async (next: string, validated: Session) => {
+        if (next === slot) return false;
+        activateSlot(next); setSession(validated); setSlot(next); return true;
+    };
     const body = session === undefined
         ? <div className="xl-app"><p className="xl-saved">…</p></div>
-        : <div className="xl-card">{session ? <Main key={session.user.id} session={session} /> : <Auth />}</div>;
-    return <><Splash />{body}</>;
+        : <div className="xl-card">{session ? <Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /> : <Auth sb={sb} slot={slot} onSelected={onSelected} />}</div>;
+    return <><Startup /><Appearance />{body}</>;
+}
+
+export function App() {
+    const [recovery] = useState(recoveryRequested);
+    return recovery ? <div className="xl-card"><Appearance /><RecoveryPage /></div> : <AccountApp />;
 }

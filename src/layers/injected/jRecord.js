@@ -1,0 +1,1 @@
+function jRecord(u,id){if(!id)return;try{const v=jRecent(u);v[id]=Date.now();localStorage.setItem(jRecKey(u),JSON.stringify(Object.fromEntries(Object.entries(v).sort((a,b)=>b[1]-a[1]).slice(0,50))))}catch{}}

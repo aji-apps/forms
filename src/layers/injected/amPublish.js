@@ -1,0 +1,1 @@
+function amPublish(s){window.__amRaw=s;if(!amFormat(s)||amState&&s.version<amState.version)return false;amState=Object.freeze({active:s.active,version:s.version,admin:s.admin===true});if(!s.active&&amMount){const mount=amMount;amMount=null;mount();}for(const fn of amListeners)fn(amState);return true;}

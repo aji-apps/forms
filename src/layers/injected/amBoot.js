@@ -1,0 +1,2 @@
+function amBoot(mount){amMount=mount;const display=document.createElement('div');display.id='aji-maintenance-layer';document.body.append(display);v.createRoot(display).render(amH(amDisplay,{}));void amRead();const status=()=>{if(document.visibilityState==='visible')void amRead();};window.addEventListener('focus',status);window.addEventListener('online',status);document.addEventListener('visibilitychange',status);setInterval(status,30000);
+ setInterval(()=>{if(document.querySelector('dialog.aji-admin-dialog[open]'))void amRead();},2500);}
