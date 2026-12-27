@@ -62,7 +62,7 @@ function Auth({sb, slot, onSelected}: {sb:AccountClient;slot:string;onSelected:(
         } catch { setErr('تعذّر الاتصال. يُرجى إعادة المحاولة.'); }
         finally { setBusy(false); }
     };
-    return <div className="xl-app aji-signin">
+    return <div className={mode === 'in' ? 'xl-app aji-signin' : 'xl-app'}>
         <header className="aji-signin-brand"><img src={ajiLogo} alt="AJi" width="100" height="100" /><h1>إقفالات الموقع</h1><p>نماذج أوامر العمل</p></header>
         {mode === 'forgot' ? <ResetRequest client={sb} online={navigator.onLine} onBack={() => setMode('in')} /> : <form className="xl-authf" onSubmit={go}>
             {mode === 'up' && <label className="xl-sel"><span>اسم المهندس</span><input className="xl-name" dir="auto" autoComplete="name" required maxLength={MAX_ENGINEER_NAME} value={name} onChange={e => setName(e.target.value)} /></label>}
@@ -70,10 +70,11 @@ function Auth({sb, slot, onSelected}: {sb:AccountClient;slot:string;onSelected:(
             <label className="xl-sel"><span>كلمة المرور</span><input className="xl-name" type="password" dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={6} value={pw} onChange={e => setPw(e.target.value)} /></label>
             {err && <p className="xl-err" role="alert">{err}</p>}
             {mode === 'in' && <button type="button" className="aji-login-recovery" disabled={busy} onClick={() => { setPw(''); setErr(''); setMode('forgot'); }}>نسيت كلمة المرور؟</button>}
-            <button type="submit" className="xl-go wide" disabled={busy}>{busy ? '…' : mode === 'in' ? 'تسجيل الدخول' : 'إنشاء الحساب'}</button>
-            <button type="button" className="xl-pill ghost" onClick={() => { setMode(m => m === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'ليس لديك حساب؟ أنشئ حسابًا' : 'لديك حساب بالفعل؟ سجّل الدخول'}</button>
+            <button type="submit" className={mode === 'in' ? 'xl-go wide aji-login-submit' : 'xl-go wide'} disabled={busy}>{busy ? '…' : mode === 'in' ? 'تسجيل الدخول' : 'إنشاء الحساب'}</button>
+            <button type="button" className={mode === 'in' ? 'aji-login-create' : 'xl-pill ghost'} onClick={() => { setMode(m => m === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'إنشاء حساب' : 'لديك حساب بالفعل؟ سجّل الدخول'}</button>
         </form>}
         <AccountPicker activeSlot={slot} session={null} sessionVerified={false} online={navigator.onLine} canOpen={()=>!busy} onSelected={onSelected} />
+        {mode === 'in' && <footer className="aji-login-footer"><bdi dir="ltr">© 2026 Abdelrhman Wageh</bdi></footer>}
     </div>;
 }
 

@@ -42,6 +42,7 @@ export function AccountPicker({activeSlot, session, sessionVerified, online, can
             if(opened.current && !(await onSelected(slot,data.session))) setProblem('لم يتغيّر الحساب. احفظ التعديلات ثم حاول مجددًا.');
         });
     };
+    if (!session && readSavedAccounts().length === 0) return null;
     return <>
         <button ref={trigger} type="button" className="xl-pill ghost aji-account-slot-trigger" aria-haspopup="dialog" disabled={!online} onClick={()=>{
             if(!canOpen())return;
