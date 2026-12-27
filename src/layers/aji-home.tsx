@@ -159,3 +159,44 @@ export function jOrderRecord({ order, archive, stamp }: { order: { updated_at: s
         {archive && <p>{archive}</p>}
     </section>;
 }
+
+export const jStates = Object.freeze({ new: 'جديد', in_progress: 'قيد التنفيذ', executed: 'منفذ' } as const);
+export type WorkState = keyof typeof jStates;
+
+export function jWorkState(order: { forms?: { workState?: string } | null }): WorkState {
+    const s = order?.forms?.workState;
+    if (s && Object.hasOwn(jStates, s)) return s as WorkState;
+    return s === 'complete' || s === 'delivered' ? 'executed' : 'new';
+}
+export const jLibraryState = (order: { aji_copy_kind?: string | null; forms?: { workState?: string } | null }) =>
+    order.aji_copy_kind === 'administration' ? 'admin' : jWorkState(order);
+export const jStateChip = (order: { aji_copy_kind?: string | null; forms?: { workState?: string } | null }) => {
+    const s = jLibraryState(order);
+    return <span className="aji-state-chip" data-state={s}>{s === 'admin' ? 'نسخة الإدارة' : jStates[s as WorkState]}</span>;
+};
+export const jStateOptions = () => Object.entries(jStates).map(([value, label]) => <option key={value} value={value}>{label}</option>);
+
+export function jFormReadout({ fact, position }: { fact?: { filled: number; total: number; marks: number } | null; position: number }) {
+    return <>
+        <small>نموذج {jF.format(position)}</small>
+        {fact && fact.total > 0 && <span className="aji-form-progress"><jMeter filled={fact.filled} total={fact.total} /><bdi>{`${jF.format(jRate(fact.filled, fact.total))}٪`}</bdi></span>}
+        {fact && <small className="aji-sign-note">{fact.marks ? 'توقيع مضاف' : 'لا يظهر توقيع'}</small>}
+    </>;
+}
+
+export function jWorkflow({ saveText, onSave, onAttach, onExport, canExport, busy, files, attachmentRow }: {
+    saveText: React.ReactNode; onSave: () => void; onAttach: () => void; onExport: () => void;
+    canExport: boolean; busy?: React.ReactNode; files: number; attachmentRow?: boolean;
+}) {
+    return <section className="aji-workflow" aria-label="إجراءات أمر العمل">
+        <button className="aji-secondary j-save" type="button" onClick={onSave} disabled={!!busy}>
+            <Icon d={jUI.check} /><span className="aji-save-label">{saveText}</span>
+        </button>
+        {!attachmentRow && <button className="aji-secondary" id="order-attachments-shortcut" type="button" onClick={onAttach}>
+            <Icon d={jUI.clip} />المرفقات{files > 0 ? <bdi className="aji-file-count">{jF.format(files)}</bdi> : null}
+        </button>}
+        <button className="aji-primary" title="تصدير النماذج والمرفقات بصيغة PDF" type="button" disabled={!canExport || !!busy} onClick={onExport}>
+            <Icon d={jUI.down} />{busy || 'تصدير PDF'}
+        </button>
+    </section>;
+}
