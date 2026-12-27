@@ -26,7 +26,7 @@ import { configuredOrderLinks, fields, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
 
-import { jRecentOrders, jDashboard } from './layers/aji-home';
+import { jRecentOrders, jDashboard, jWorkflow, jOrderFacts, jStateChip } from './layers/aji-home';
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
 
@@ -552,13 +552,18 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                         <span className="xl-fc">‹</span>
                     </button>}
                 </div>}
-                {canEdit && !edit && cur.forms.list.length > 0 && <section className="aji-overview-workflow" aria-label="حفظ وتصدير أمر العمل">
-                    <button type="button" className="xl-pill" disabled={!online || !!busy} onClick={async ()=>{
+                {canEdit && !edit && cur.forms.list.length > 0 && <jWorkflow
+                    saveText="حفظ"
+                    onSave={async ()=>{
                         const pending = latest.current[cur.id] || saving.current[cur.id];
                         if (pending) await flush(cur.id); else setStatus('لا توجد تعديلات بانتظار الحفظ');
-                    }}>حفظ</button>
-                    <button type="button" className="xl-go wide" disabled={!!busy} onClick={() => void exportAll()}>{busy || 'تصدير PDF'}</button>
-                </section>}
+                    }}
+                    onAttach={()=>setAttOpen(true)}
+                    onExport={()=>void exportAll()}
+                    canExport={!!cur}
+                    busy={busy}
+                    files={files.length}
+                />}
             </>}
         </>}
 
