@@ -456,12 +456,12 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             {!cur && regionOrders.length > 0 && <RecentOrders orders={regionOrders} userId={uid} onSelect={selectOrder} onBrowse={() => setLibraryOpen(true)} />}
             {!cur && <RegionGate value={region} onChange={changeRegion} disabled={creating || !!busy} />}
             {<div className="xl-box2">
-                <label className="xl-sel"><span className="aji-order-picker-label" aria-hidden="true" hidden>رقم أمر العمل</span>
+                <div className="xl-sel xl-order-select">
                     <select aria-label="رقم أمر العمل" disabled={creating || !activeCatalog} value={curId} onChange={e => selectOrder(e.target.value)}>
                         <option value="">اختر رقم أمر العمل</option>
                         {regionOrders.map(t => <option key={t.id} value={t.id}>{`\u2066${displayOrderNumber(t.number, t.forms.details?.kind)}\u2069`}</option>)}
                     </select>
-                </label>
+                </div>
                 {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : 'أمر عمل جديد'}</button>}
             </div>}
             {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><DashboardLibrary orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
