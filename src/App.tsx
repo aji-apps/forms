@@ -424,7 +424,10 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
     const picker = (compact=false) => <AccountPicker compact={compact} activeSlot={slot} session={session} sessionVerified={true} online={online}
         canOpen={()=>!exportInFlight.current && !creating && !busy} onSelected={async(next, selected)=>!exportInFlight.current && !creating && !busy && await drainSaves() && await onSelected(next, selected)} />;
     const overview = !!cur && !inDetail;
-    return <div className={`xl-app aji-workspace${inDetail?' aji-in-detail':overview?' aji-compact-overview':''}`}>
+    const shell = inDetail
+        ? (attOpen ? ' aji-inner aji-attachments' : ' aji-inner')
+        : (cur && !adding ? (overview ? ' aji-order aji-order-overview' : ' aji-order') : ' aji-setup');
+    return <div className={`xl-app aji-exterior${shell}`}>
         {inDetail && cur ? <>
             <header className="aji-detail-mast"><img src={ajiLogo} alt="AJi"/><div><span>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number,cur.forms.details?.kind)}</bdi></span><h1 ref={titleRef} tabIndex={-1}>{attOpen?'المرفقات':open!==null?sheets[open].name:''}</h1></div>{picker(true)}</header>
             <nav className="aji-detail-nav" aria-label="التنقل والحساب"><button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg> الرئيسية</button>{attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}</nav>
@@ -437,12 +440,12 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
         </header> : <header className="xl-hero aji-mast">
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
             <div className="aji-mast-title">
-                <span className="aji-eyebrow">{cur ? 'أمر العمل' : 'إقفالات الموقع'}</span>
-                <h1 ref={titleRef} tabIndex={inDetail ? -1 : undefined}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? <>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></> : 'نماذج أوامر العمل')}</h1>
+                <span className="aji-eyebrow">{cur && inDetail ? `أمر العمل ${displayOrderNumber(cur.number, cur.forms.details?.kind)}` : 'إقفالات الموقع'}</span>
+                <h1 ref={titleRef} tabIndex={-1}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? <>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></> : adding ? 'أمر عمل جديد' : 'نماذج أوامر العمل')}</h1>
+                {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : adding ? 'أدخل بيانات أمر العمل' : region ? 'أنشئ أمر عمل أو أكمل العمل على أمر محفوظ.' : 'اختر الإدارة للبدء.'}</p>}
+                {open === null && !attOpen && !cur && <CopyrightNotice />}
             </div>
             {attOpen && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
-            {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : 'اختر الإدارة للبدء.'}</p>}
-            {open === null && !attOpen && !cur && <CopyrightNotice />}
         </header>}
         {!cur && !inDetail && <div className="xl-user aji-account-card"><div className="xl-home-email-row">{picker()}</div>
             <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} />
