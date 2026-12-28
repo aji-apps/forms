@@ -121,7 +121,7 @@ export function jOrderHead({ order, titleRef, navigation }: { order: HomeOrder; 
     const d = order.forms.details || {};
     return <header className="xl-hero aji-mast aji-overview-head">
         <h1 tabIndex={-1} ref={titleRef}>أمر العمل <bdi dir="ltr" className="aji-order-display-title">{jOrderDisplayTitle(order)}</bdi></h1>
-        <p>{[d.location].filter(Boolean).join(' · ') || 'بيانات الموقع غير محددة'}</p>
+        <p>{[d.location, (d as { startDate?: string }).startDate ? `بدأ ${(d as { startDate?: string }).startDate}` : ''].filter(Boolean).join(' · ') || 'بيانات الموقع غير محددة'}</p>
         {navigation}
     </header>;
 }

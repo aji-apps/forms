@@ -27,7 +27,7 @@ import { configuredOrderLinks, fields, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
 
-import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library, jOverviewAttachments as OverviewAttachments, jOrderHead as OrderHead, jTopNav as TopNav, jOrderFacts as Facts, jStateChip as Chip, jAccount as AccountMenu } from './layers/aji-home';
+import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library, jOverviewAttachments as OverviewAttachments, jOrderHead as OrderHead, jTopNav as TopNav, jOrderFacts as Facts, jStateChip as Chip, jAccount as AccountMenu, jOrderRecord as OrderRecord } from './layers/aji-home';
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
 
@@ -425,11 +425,15 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
     const picker = (compact=false) => <AccountPicker compact={compact} activeSlot={slot} session={session} sessionVerified={true} online={online}
         canOpen={()=>!exportInFlight.current && !creating && !busy} onSelected={async(next, selected)=>!exportInFlight.current && !creating && !busy && await drainSaves() && await onSelected(next, selected)} />;
     const overview = !!cur && !inDetail;
-    return <div className={`xl-app aji-workspace${inDetail?' aji-in-detail':overview?' aji-compact-overview':''}`}>
+    const shell = cur
+        ? `aji-exterior ${inDetail ? (attOpen ? 'aji-inner aji-attachments' : 'aji-inner') : (overview ? 'aji-order aji-order-overview' : 'aji-order')}`
+        : 'aji-workspace';
+    return <div className={`xl-app ${shell}`}>
+        {!cur && !adding && !inDetail && <Appearance />}
         {inDetail && cur ? <>
-            <header className="aji-detail-mast"><img src={ajiLogo} alt="AJi"/><div><span>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number,cur.forms.details?.kind)}</bdi></span><h1 ref={titleRef} tabIndex={-1}>{attOpen?'المرفقات':open!==null?sheets[open].name:''}</h1></div>{picker(true)}</header>
+            <header className="aji-detail-mast"><img src={ajiLogo} alt="AJi"/><div><span>أمر العمل <bdi dir="ltr">{cur.number}</bdi></span><h1 ref={titleRef} tabIndex={-1}>{attOpen?'المرفقات':open!==null?sheets[open].name:''}</h1></div>{picker(true)}</header>
             <nav className="aji-detail-nav" aria-label="التنقل والحساب"><button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg> الرئيسية</button>{attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}</nav>
-        </> : overview && cur ? <OrderHead order={cur} titleRef={titleRef} navigation={<TopNav onHome={()=>selectOrder('')} disabled={!!busy} account={picker(true)} />} /> : <header className="xl-hero aji-mast">
+        </> : overview && cur ? <OrderHead order={cur} titleRef={titleRef} navigation={<TopNav onHome={()=>selectOrder('')} disabled={!!busy} account={<AccountMenu name={engineerName} controls={picker(true)} />} />} /> : <header className="xl-hero aji-mast">
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
             <div className="aji-mast-title">
                 <span className="aji-eyebrow xl-kicker">{cur && inDetail ? `أمر العمل ${displayOrderNumber(cur.number, cur.forms.details?.kind)}` : 'إقفالات الموقع'}</span>
@@ -454,7 +458,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                 <div className="xl-sel xl-order-select">
                     <select aria-label="رقم أمر العمل" disabled={creating || !activeCatalog} value={curId} onChange={e => selectOrder(e.target.value)}>
                         <option value="">اختر رقم أمر العمل</option>
-                        {regionOrders.map(t => <option key={t.id} value={t.id}>{`\u2066${displayOrderNumber(t.number, t.forms.details?.kind)}\u2069`}</option>)}
+                        {regionOrders.map(t => <option key={t.id} value={t.id}>{`\u2066${displayOrderNumber(t.number, t.forms.details?.kind)}\u2069${t.aji_copy_kind === 'administration' ? ' · نسخة الإدارة' : ''}`}</option>)}
                     </select>
                 </div>
                 {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : <><Ico d="M12 5v14m-7-7h14" /> أمر عمل جديد</>}</button>}
@@ -465,14 +469,14 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
             {!cur && !adding && !!region && <AdminPanel key={region} region={region} client={sb} uid={uid} online={online} validated={true} sessionKey={slot+':'+uid} onCopied={onCopied} />}
             {adminCopy && <div className="xl-warn" role="status"><strong>نسخة الإدارة</strong><p>{source ? <>مرجع الأصل: <bdi>{source.number}</bdi></> : copyUnavailable ? 'تعذّر تحميل مرجع الأصل.' : 'جارٍ التحقق من مرجع الأصل…'}</p></div>}
-            {cur && !adminCopy && !adding && !editingDetails && !edit && <section className="aji-state-card" aria-label="حالة أمر العمل">{Chip(cur)}<label>حالة الأمر
+            {cur && !adminCopy && !adding && !editingDetails && !edit && <section className="aji-state-card" aria-label="حالة أمر العمل"><label>حالة الأمر
                 <select aria-label="حالة الأمر" className="aji-state-select" disabled={!!busy} value={workStateOf(cur.forms.workState)} onChange={e => {
                     const next = e.currentTarget.value; if (isWorkState(next)) update(cur.id, o => ({ ...o, forms: { ...o.forms, workState: next } }));
                 }}>{Object.entries(workStates).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             </label></section>}
             {cur && canEdit && !adding && <div className="wo-actions">
-                <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'تعديل بيانات أمر العمل'}</button>
-                <span>{cur.forms.linkConfigVersion ? 'تتحدّث الحقول المرتبطة فقط.' : 'البيانات اليدوية في النماذج القديمة لا تتغيّر.'}</span>
+                <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'تعديل البيانات'}</button>
+                
             </div>}
             {cur && canEdit && !adding && editingDetails && <OrderDetails key={cur.id} number={cur.number} value={cur.forms.details || {}} busy={!!busy} editing admin={source?{source:originalContractor(source),saved:cur.forms.administrationApproval,valid:!!approval}:undefined} onSave={async (number, details, mark?: ConsultantMark | null) => {
                 if (!adminCopy) {
@@ -544,6 +548,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     </button>)}
                     <OverviewAttachments loaded={!!curId} failed={attachmentError} files={files} onAttach={() => setAttOpen(true)} />
                 </div></div>}
+                {!edit && <OrderRecord order={cur} />}
                 {canEdit && !edit && cur.forms.list.length > 0 && <Workflow
                     saveText="حفظ"
                     onSave={async ()=>{
@@ -555,6 +560,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     canExport={!!cur}
                     busy={busy}
                     files={files.length}
+                    attachmentRow
                 />}
             </>}
         </>}
@@ -638,7 +644,7 @@ function AccountApp() {
     const body = session === undefined
         ? <div className="xl-app"><p className="xl-saved">…</p></div>
         : session ? <div className="xl-card"><Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /></div> : <Auth sb={sb} slot={slot} onSelected={onSelected} />;
-    return <><AjiStartup />{session ? <Appearance /> : null}{body}</>;
+    return <><AjiStartup />{body}</>;
 }
 
 export function App() {
