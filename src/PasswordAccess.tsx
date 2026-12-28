@@ -110,5 +110,8 @@ export function RecoveryPage(){
         const timeout=window.setTimeout(()=>setState(s=>s==='checking'?'invalid':s),6000);
         return()=>{live=false;data.subscription.unsubscribe();clearTimeout(timeout);};
     },[client]);
-    return <div className="xl-app"><section className="xl-authf aji-password-surface"><h1>إعادة تعيين كلمة المرور</h1>{state==='valid'&&client?<PasswordForm client={client} mode="recover" onDone={exit} onCancel={exit} lock={lock}/>:<><p role={state==='invalid'?'alert':'status'}>{state==='checking'?'جارٍ التحقق من رابط إعادة التعيين…':invalid}</p>{state==='invalid'&&<button type="button" className="xl-pill" onClick={exit}>العودة إلى تسجيل الدخول</button>}</>}</section></div>;
+    return <div className="xl-app aji-password-recovery">
+        <header className="xl-hero"><h1>إعادة تعيين كلمة المرور</h1></header>
+        {state==='valid'&&client?<PasswordForm client={client} mode="recover" onDone={exit} onCancel={exit} lock={lock}/>:<><p role={state==='invalid'?'alert':'status'}>{state==='checking'?'جارٍ التحقق من الرابط…':invalid}</p>{state==='invalid'&&<button type="button" className="xl-pill" onClick={exit}>العودة إلى تسجيل الدخول</button>}</>}
+    </div>;
 }
