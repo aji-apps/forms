@@ -11,6 +11,7 @@ import { archiveStateText, queueNumberedExport } from './numberedExport';
 import { attachmentLabel, isAttachmentPhoto, listOrderAttachments } from './attachmentsOnline';
 import { ajiLogo } from './imgs';
 import { Startup } from './Startup';
+import { AjiStartup } from './layers/aji-startup';
 import { Appearance } from './Appearance';
 import { ChangePassword, RecoveryPage, ResetRequest, recoveryRequested } from './PasswordAccess';
 import { Order, AttFile, BUCKET } from './supabase';
@@ -646,7 +647,7 @@ function AccountApp() {
     const body = session === undefined
         ? <div className="xl-app"><p className="xl-saved">…</p></div>
         : <div className="xl-card">{session ? <Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /> : <Auth sb={sb} slot={slot} onSelected={onSelected} />}</div>;
-    return <><Startup /><Appearance />{body}</>;
+    return <><AjiStartup /><Appearance />{body}</>;
 }
 
 export function App() {
