@@ -642,11 +642,11 @@ function AccountApp() {
     };
     const body = session === undefined
         ? <div className="xl-app"><p className="xl-saved">…</p></div>
-        : <div className="xl-card">{session ? <Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /> : <Auth sb={sb} slot={slot} onSelected={onSelected} />}</div>;
+        : session ? <div className="xl-card"><Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /></div> : <Auth sb={sb} slot={slot} onSelected={onSelected} />;
     return <><AjiStartup />{session ? <Appearance /> : null}{body}</>;
 }
 
 export function App() {
     const [recovery] = useState(recoveryRequested);
-    return recovery ? <div className="xl-card"><Appearance /><RecoveryPage /></div> : <AccountApp />;
+    return recovery ? <div className="xl-card"><RecoveryPage /></div> : <AccountApp />;
 }
