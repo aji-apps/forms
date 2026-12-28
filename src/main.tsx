@@ -2,6 +2,7 @@ import './fonts.css';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import './layers/live-app-css.css';
 import './style.css';
 import './layers/live-style-gaps.css';
 import './layers/aji-exterior-style.css';

@@ -44,10 +44,10 @@ export function AccountPicker({activeSlot, session, sessionVerified, online, can
     };
     if (!session && readSavedAccounts().length === 0) return null;
     return <>
-        <button ref={trigger} type="button" className="xl-pill ghost aji-account-slot-trigger" aria-haspopup="dialog" disabled={!online} onClick={()=>{
+        <button ref={trigger} type="button" className={compact ? 'xl-pill ghost aji-account-slot-trigger' : 'xl-account-email'} aria-haspopup="dialog" title={session?.user.email} disabled={!online} onClick={()=>{
             if(!canOpen())return;
             opened.current=true;setRows(readSavedAccounts());setForm(false);setProblem('');setEmail('');setPassword('');setOpen(true);
-        }}>{compact ? 'الحساب' : session ? <><span className="aji-account-email"><bdi>{session.user.email}</bdi><span aria-hidden="true">⌄</span></span><span className="aji-slot-hint">تبديل الحساب</span></> : 'التبديل بين الحسابات'}</button>
+        }}>{compact ? 'الحساب' : session ? <><bdi dir="ltr">{session.user.email}</bdi><span aria-hidden="true">⌄</span></> : 'التبديل بين الحسابات'}</button>
         {open&&<dialog ref={dialog} className="wo-library xl-accounts-dialog" aria-labelledby="aji-accounts-title" onCancel={e=>{e.preventDefault();close();}}>
             <div className="wo-library-panel">
                 <header className="wo-library-header"><h2 id="aji-accounts-title">حساباتك</h2><button type="button" className="wo-library-close" aria-label="إغلاق" onClick={close} disabled={busy}>×</button></header>

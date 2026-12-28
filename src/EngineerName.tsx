@@ -33,7 +33,7 @@ export function EngineerName({ name, onSaved, client, accountControl }: { name: 
         } finally { setBusy(false); }
     };
     return <section className="xl-engineer" aria-label="اسم المهندس في الحساب">
-        {accountControl && <div className="xl-home-email-row">{accountControl}</div>}
+        {accountControl && <div className="xl-home-email-row">{accountControl}<span aria-hidden="true">تبديل الحساب</span></div>}
         <div className="xl-engineer-row">
             <div className="xl-engineer-label"><span>اسم المهندس</span><strong><bdi dir="auto">{name || 'لم يُسجّل الاسم بعد'}</bdi></strong></div>
             <button type="button" className="xl-pill ghost" ref={button} aria-expanded={edit} aria-controls="xl-engineer-edit" disabled={busy} onClick={() => { if (edit) close(); else { setDraft(name); setStatus(''); setFocusOnEdit(true); setEdit(true); } }}>{edit ? 'إغلاق' : name ? 'تعديل الاسم' : 'إضافة الاسم'}</button>

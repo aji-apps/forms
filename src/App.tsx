@@ -462,9 +462,9 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                 <p>أدخل بيانات أمر العمل</p>
             </div>
         </header>}
-        {!cur && !inDetail && !adding && <div className="xl-user xl-user-home aji-account-card"><div className="xl-account-engineer">
+        {!cur && !inDetail && !adding && <div className="xl-user xl-user-home"><div className="xl-account-engineer">
             <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} accountControl={picker()} /></div>
-            <div className="xl-account-actions aji-account-actions"><ChangePassword client={sb} disabled={!!busy || creating} /><button type="button" className="xl-pill ghost aji-logout" onClick={async () => {
+            <div className="xl-account-actions"><ChangePassword client={sb} disabled={!!busy || creating} /><button type="button" className="xl-pill ghost xl-logout" onClick={async () => {
                 if (exportInFlight.current || creating || busy || !(await drainSaves())) return;
                 const result = await sb.auth.signOut({scope:'local'});
                 if (!result.error) forgetSlot(slot);
