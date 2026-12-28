@@ -431,8 +431,23 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
     return <div className={`xl-app ${shell}`}>
         {!cur && !adding && !inDetail && <Appearance />}
         {inDetail && cur ? <>
-            <header className="aji-detail-mast"><img src={ajiLogo} alt="AJi"/><div><span>أمر العمل <bdi dir="ltr">{cur.number}</bdi></span><h1 ref={titleRef} tabIndex={-1}>{attOpen?'المرفقات':open!==null?sheets[open].name:''}</h1></div>{picker(true)}</header>
-            <nav className="aji-detail-nav" aria-label="التنقل والحساب"><button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg> الرئيسية</button>{attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}</nav>
+            <header className="xl-hero aji-mast">
+                <img className="xl-logo" src={ajiLogo} alt="AJi" />
+                <div className="aji-mast-title">
+                    <span className="aji-eyebrow">{`أمر العمل ${cur.number}`}</span>
+                    <h1 ref={titleRef} tabIndex={-1}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : ''}</h1>
+                </div>
+                {attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
+            </header>
+            <AccountMenu name={engineerName} controls={picker(true)} />
+            <div className={`aji-live-account-line${attOpen ? ' aji-attachment-back' : ''}`}>
+                <button type="button" className={`xl-pill${attOpen ? '' : ' aji-original-home'}`} disabled={!!busy} onClick={() => attOpen ? closeDetail() : selectOrder('')}>
+                    {attOpen
+                        ? <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                        : <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z" /></svg>}
+                    {attOpen ? 'رجوع' : 'الرئيسية'}
+                </button>
+            </div>
         </> : overview && cur ? <OrderHead order={cur} titleRef={titleRef} navigation={<TopNav onHome={()=>selectOrder('')} disabled={!!busy} account={<AccountMenu name={engineerName} controls={picker(true)} />} />} /> : <header className="xl-hero aji-mast">
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
             <div className="aji-mast-title">
