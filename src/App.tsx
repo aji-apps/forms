@@ -437,9 +437,9 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     <span className="aji-eyebrow">{`أمر العمل ${cur.number}`}</span>
                     <h1 ref={titleRef} tabIndex={-1}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : ''}</h1>
                 </div>
-                {attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
+                {attOpen && <div className="aji-att-actions"><button type="button" className="xl-pill aji-original-home" disabled={!!busy} onClick={() => selectOrder('')}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z" /></svg>الرئيسية</button><AccountMenu name={engineerName} controls={picker(true)} /></div>}
             </header>
-            <AccountMenu name={engineerName} controls={picker(true)} />
+            {!attOpen && <AccountMenu name={engineerName} controls={picker(true)} />}
             <div className={`aji-live-account-line${attOpen ? ' aji-attachment-back' : ''}`}>
                 <button type="button" className={`xl-pill${attOpen ? '' : ' aji-original-home'}`} disabled={!!busy} onClick={() => attOpen ? closeDetail() : selectOrder('')}>
                     {attOpen
@@ -588,7 +588,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
 
         {open === null && attOpen && cur && <section className="xl-atts">
             <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={onPick} />
-            <button type="button" className="xl-go wide" disabled={!!busy || adminCopy || !online} onClick={() => fileRef.current?.click()}>{busy || '📂 إرفاق صور أو ملفات'}</button>
+            <button type="button" className="xl-go wide" disabled={!!busy || adminCopy || !online} onClick={() => fileRef.current?.click()}>{busy || <><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12.5 12.5 21a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10.5 19a2 2 0 0 1-3-3l8-8" /></svg> إرفاق صور أو ملفات</>}</button>
             <h3>المرفقات ({files.length})</h3>
             {attachmentError && <p role="alert">تعذّر تحميل قائمة المرفقات. <button type="button" className="xl-pill" onClick={()=>void loadFiles()}>إعادة المحاولة</button></p>}
             {!attachmentError && files.length === 0 && <p>لا توجد مرفقات بعد. تُضاف المرفقات إلى نهاية ملف PDF بعد النماذج.</p>}

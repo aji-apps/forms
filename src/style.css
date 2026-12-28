@@ -364,3 +364,8 @@ body,.xl-card { background:var(--aji-page); }
 .aji-overview-title h1{font-size:clamp(16px,4.6vw,20px)}
 .aji-overview-nav .xl-pill{display:flex;gap:4px;align-items:center;padding-inline:6px;border-color:transparent;background:var(--aji-gold);color:#29210d;font-size:11px;line-height:1.2}.aji-overview-nav .xl-pill svg{width:15px;height:15px;flex:none}
 .aji-compact-overview .aji-overview-forms-heading{margin:0 0 10px;font-size:16px;line-height:1.25}.aji-compact-overview .xl-form{min-height:88px}.aji-compact-overview .xl-fi{background:var(--aji-soft);color:var(--aji-ink)}
+
+/* Attachments view: the home pill and the account button sit side by side in the masthead. */
+.aji-att-actions{display:flex;align-items:center;gap:8px;min-width:0}
+.aji-exterior .aji-att-actions .aji-account-menu{position:static;inset:auto;max-width:none;z-index:auto}
+.aji-exterior .aji-att-actions summary,.aji-exterior .aji-att-actions .xl-pill{min-width:0;background:#f3d100;border-color:#f3d100;color:#14120a;font-weight:700;min-height:43px}
