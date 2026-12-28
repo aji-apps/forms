@@ -181,3 +181,6 @@ html[data-aji-appearance=dark],[data-aji-appearance=dark] body,[data-aji-appeara
 .aji-view-zoom-slider{flex:1;min-width:0;height:40px;margin:0;cursor:pointer;accent-color:#876a06}
 .aji-view-zoom-slider:focus-visible{outline:2px solid #876a06;outline-offset:2px;border-radius:4px}
 .aji-view-zoom-value{flex:0 0 4ch;font-size:13px;text-align:end;font-variant-numeric:tabular-nums}
+
+/* Live page: the admin header carries a 12px bottom margin (computed 12px on the live page). */
+.aji-admin-header{margin:0 0 12px}
