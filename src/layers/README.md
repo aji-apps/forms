@@ -14,6 +14,14 @@ into the source, so that `npm run build` produces the app that is live.
   `aji-three-features-style.css`, `aji-yellow-startup.css`,
   `aji-maintenance-controls-style.css` - the other five injected styles, verbatim.
 - All six are imported in `src/main.tsx`, after `style.css`, in the live page's order.
+- `live-app-css.css` - the app's own compiled stylesheet, taken verbatim out of
+  the live page. It is imported *first* in `src/main.tsx`, before `style.css`.
+  Reason: the ported `style.css` is missing a set of base rules that the live
+  build ships (for example the base rules for the account card's email button
+  and its action row), and without them the browser fell back to its default
+  button styling. Live loads this stylesheet first and the six layers after it;
+  the build now does the same, so `style.css` overrides it where the port has
+  its own version of a rule and the live rules fill every gap.
 - `injected/` - the injected JavaScript pulled out of the live bundle one named
   function at a time (39 functions, 27 KB total). Reference material for the
   port; not imported by the build yet. `_helpers-region.js` holds the icon set
