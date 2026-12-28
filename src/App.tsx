@@ -427,7 +427,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
     const overview = !!cur && !inDetail;
     const shell = cur
         ? `aji-exterior ${inDetail ? (attOpen ? 'aji-inner aji-attachments' : 'aji-inner') : (overview ? 'aji-order aji-order-overview' : 'aji-order')}`
-        : 'aji-workspace';
+        : adding ? 'aji-exterior aji-setup' : 'xl-compact-home aji-home-return';
     return <div className={`xl-app ${shell}`}>
         {!cur && !adding && !inDetail && <Appearance />}
         {inDetail && cur ? <>
@@ -448,15 +448,19 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     {attOpen ? 'رجوع' : 'الرئيسية'}
                 </button>
             </div>
-        </> : overview && cur ? <OrderHead order={cur} titleRef={titleRef} navigation={<TopNav onHome={()=>selectOrder('')} disabled={!!busy} account={<AccountMenu name={engineerName} controls={picker(true)} />} />} /> : <header className="xl-hero aji-mast">
+        </> : overview && cur ? <OrderHead order={cur} titleRef={titleRef} navigation={<TopNav onHome={()=>selectOrder('')} disabled={!!busy} account={<AccountMenu name={engineerName} controls={picker(true)} />} />} /> : !adding ? <header className="xl-hero">
+            <span className="xl-brand"><span className="xl-kicker">إقفالات الموقع</span></span>
+            <img className="xl-logo" src={ajiLogo} alt="AJi" />
+            <h1 ref={titleRef} tabIndex={-1}>نماذج أوامر العمل</h1>
+            <p>اختر الإدارة للبدء.</p>
+            <CopyrightNotice />
+        </header> : <header className="xl-hero aji-mast">
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
             <div className="aji-mast-title">
-                <span className="aji-eyebrow xl-kicker">{cur && inDetail ? `أمر العمل ${displayOrderNumber(cur.number, cur.forms.details?.kind)}` : 'إقفالات الموقع'}</span>
-                <h1 ref={titleRef} tabIndex={-1}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? <>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></> : adding ? 'أمر عمل جديد' : 'نماذج أوامر العمل')}</h1>
-                {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : adding ? 'أدخل بيانات أمر العمل' : region ? 'أنشئ أمر عمل أو أكمل العمل على أمر محفوظ.' : 'اختر الإدارة للبدء.'}</p>}
-                {open === null && !attOpen && !cur && !adding && <CopyrightNotice />}
+                <span className="aji-eyebrow">إقفالات الموقع</span>
+                <h1 ref={titleRef} tabIndex={-1}>أمر عمل جديد</h1>
+                <p>أدخل بيانات أمر العمل</p>
             </div>
-            {attOpen && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
         </header>}
         {!cur && !inDetail && !adding && <div className="xl-user xl-user-home aji-account-card"><div className="xl-account-engineer">
             <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} accountControl={picker()} /></div>
