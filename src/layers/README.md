@@ -98,3 +98,19 @@ Run them from the folder that holds `serve/` (my build) and `live/` (the archive
 2. The order screen: overview head, facts, state chip, workflow row, attachments row, order record, and the forms list with its per-form readout. The components are written in `aji-home.tsx`; they need wiring into `App.tsx` and then a comparison, which needs an order to exist.
 3. The admin panel: the live panel has its own markup and the maintenance controls inside it (`AmControls` is ready and unused there).
 4. Home cosmetics still differ: the new-order button in live carries a plus icon, and a few spacing rules still come out slightly different (the pixel difference on the home screen is about 8/255, concentrated in the account card and the picker row).
+
+## UNVERIFIED: the admin panel
+
+The admin panel was ported from the live bundle's own markup: the same header,
+preview notice, body, filter, list rows, empty state, pagination and account
+manage screens, with the live class names. It has NOT been checked against a
+live admin account, because comparing it needs an admin session.
+
+What has been checked: with the admin authenticator state faked in the fixture
+harness (the `aji_admin_status` response set to `ready`, preview on, and the
+admin list calls answered with empty pages), both the build and the archived
+live page render the panel and they agree to a mean pixel difference of 6.7 out
+of 255, down from 43.8 before the port. The remaining difference is a small
+vertical offset of the dialog.
+
+Treat the panel as unverified until an admin account can compare it.
