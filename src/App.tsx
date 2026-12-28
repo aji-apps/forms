@@ -474,10 +474,18 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     const next = e.currentTarget.value; if (isWorkState(next)) update(cur.id, o => ({ ...o, forms: { ...o.forms, workState: next } }));
                 }}>{Object.entries(workStates).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             </label></section>}
-            {cur && canEdit && !adding && <div className="wo-actions">
-                <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'تعديل البيانات'}</button>
-                
-            </div>}
+            {cur && canEdit && !adding && <section className="wo-actions aji-order-actions" aria-label="إدارة أمر العمل">
+                <div className="aji-order-action-row">
+                    <button type="button" className="xl-pill" onClick={() => setEditingDetails(x => !x)}>{editingDetails ? 'إلغاء تعديل البيانات' : 'تعديل البيانات'}</button>
+                    <button type="button" className="xl-pill" disabled={editingDetails} aria-pressed={edit && !editingDetails} onClick={() => { setEdit(e => !e); setEditingDetails(false); }}>{edit && !editingDetails ? '✓ تم' : 'تعديل النماذج'}</button>
+                    {!adminCopy && <button type="button" className="xl-pill" disabled={editingDetails} aria-expanded={confirmDel} onClick={() => setConfirmDel(true)}>حذف</button>}
+                </div>
+                {confirmDel && !adminCopy && <div className="aji-delete-confirm" role="group" aria-label="تأكيد حذف أمر العمل">
+                    <span>حذف أمر العمل بكل بياناته ومرفقاته؟</span>
+                    <button type="button" className="xl-pill danger" onClick={delOrder}>تأكيد الحذف</button>
+                    <button type="button" className="xl-pill" onClick={() => setConfirmDel(false)}>رجوع</button>
+                </div>}
+            </section>}
             {cur && canEdit && !adding && editingDetails && <OrderDetails key={cur.id} number={cur.number} value={cur.forms.details || {}} busy={!!busy} editing admin={source?{source:originalContractor(source),saved:cur.forms.administrationApproval,valid:!!approval}:undefined} onSave={async (number, details, mark?: ConsultantMark | null) => {
                 if (!adminCopy) {
                     update(cur.id, o => ({ ...o, number, forms: { ...o.forms, details } })); setEditingDetails(false); return;
@@ -501,12 +509,6 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             </div>}
 
             {cur && !adding && !editingDetails && <>
-                {canEdit && <div className="xl-bar">
-                    <button type="button" className={edit ? 'xl-pill on' : 'xl-pill'} onClick={() => setEdit(e => !e)}>{edit ? '✓ تم' : 'تعديل النماذج'}</button>
-                    {!adminCopy && (confirmDel
-                        ? <><span>حذف أمر العمل بكل بياناته ومرفقاته؟</span><button type="button" className="xl-pill danger" onClick={delOrder}>تأكيد الحذف</button><button type="button" className="xl-pill" onClick={() => setConfirmDel(false)}>رجوع</button></>
-                        : <button type="button" className="xl-pill ghost" onClick={() => setConfirmDel(true)}>حذف</button>)}
-                </div>}
 
                 {edit && <div className="xl-panels">
                     <section className="xl-panel">
