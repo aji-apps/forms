@@ -17,7 +17,7 @@ const normalize=(text:string)=>text.normalize('NFKC').trim().replace(/[٠-٩۰-�
 export function AdminPanel({client,uid,online,validated,sessionKey,region,onCopied}:{client:AccountClient;uid:string;online:boolean;validated:boolean;sessionKey:string;region:Region;onCopied:(id:string)=>Promise<boolean>}) {
     const trigger=useRef<HTMLButtonElement>(null), dialog=useRef<HTMLDialogElement>(null);
     const [access,setAccess]=useState<AdminStatus>('none'),[open,setOpen]=useState(false),[subject,setSubject]=useState<AdminAccount|null>(null),[selected,setSelected]=useState<Summary|null>(null),[sheet,setSheet]=useState<number|null>(null),[detail,setDetail]=useState<Order|null>(null),[accounts,setAccounts]=useState<Page<AdminAccount>|null>(null),[orders,setOrders]=useState<Page<Summary>|null>(null),[search,setSearch]=useState(''),[after,setAfter]=useState<string|null>(null),[manage,setManage]=useState<AdminAccount|null>(null),[action,setAction]=useState<'delete'|'suspend'|null>(null),[copy,setCopy]=useState(false),[error,setError]=useState(''),[operationError,setOperationError]=useState(''),[busy,setBusy]=useState(false),[reload,setReload]=useState(0);
-    const [factorId,setFactorId]=useState<string>(),[accessRefresh,setAccessRefresh]=useState(0),[opening,setOpening]=useState(false),[statusFor,setStatusFor]=useState<string>();
+    const [factorId,setFactorId]=useState<string>(),[accessRefresh,setAccessRefresh]=useState(0),[opening,setOpening]=useState(false),[statusFor,setStatusFor]=useState<string>(),[preview,setPreview]=useState(false);
     const ready=online&&validated&&statusFor===sessionKey&&access==='ready';
     useEffect(()=>{
         if(!online){setAccess('none');setStatusFor(undefined);setFactorId(undefined);setOpening(false);setOpen(false);setSubject(null);setSelected(null);setDetail(null);setAccounts(null);setOrders(null);return;}
@@ -26,7 +26,7 @@ export function AdminPanel({client,uid,online,validated,sessionKey,region,onCopi
         void Promise.resolve(client.rpc('aji_admin_status').abortSignal(stop.signal)).then(({data,error})=>{
             if(!stop.signal.aborted){
                 const state:AdminStatus=!error&&['setup','verify','ready'].includes(data?.state)?data.state:'none';
-                setStatusFor(sessionKey);setAccess(state);setFactorId(state==='verify'&&typeof data?.factorId==='string'?data.factorId:undefined);setOpening(false);
+                setStatusFor(sessionKey);setAccess(state);setFactorId(state==='verify'&&typeof data?.factorId==='string'?data.factorId:undefined);setPreview(state==='ready'&&data?.preview===true);setOpening(false);
                 if(state==='none')setOpen(false);
             }
         }).catch(()=>{if(!stop.signal.aborted){setAccess('none');setFactorId(undefined);setOpening(false);setOpen(false);}});
@@ -96,7 +96,7 @@ export function AdminPanel({client,uid,online,validated,sessionKey,region,onCopi
                     </div>
                     <button type="button" className="wo-library-close" aria-label="إغلاق لوحة الإدارة" disabled={busy} onClick={close}>×</button>
                 </header>
-                <p className="aji-admin-preview">معاينة ببيانات تجريبية</p>
+                {preview&&<p className="aji-admin-preview">معاينة ببيانات تجريبية</p>}
                 <AmControls client={client}/>
                 <div className="aji-admin-body">
                     {manage?<div className="aji-account-confirm">
@@ -139,7 +139,7 @@ export function AdminPanel({client,uid,online,validated,sessionKey,region,onCopi
                             {subject&&subject.id!==uid&&(!copy?<div className="aji-order-copy"><button type="button" className="xl-go" disabled={busy} onClick={()=>setCopy(true)}>نسخ إلى حساب الإدارة</button></div>
                                 :<div className="aji-order-copy"><p>تُنسخ جميع النماذج والمرفقات والتوقيعات إلى حساب الإدارة. يبقى أمر المهندس كما هو.</p><button type="button" className="xl-go" disabled={busy} onClick={doCopy}>تأكيد النسخ</button>{' '}<button type="button" className="xl-pill" onClick={()=>setCopy(false)}>إلغاء</button></div>)}
                             {sheet!==null&&sheets[sheet]?<div className="aji-admin-sheet"><h3>{sheets[sheet].name}</h3><SheetView si={sheet} all={source!.all} setEdits={()=>{}} items={(detail.forms.over?.[sheet]??[]).filter(it=>it.k==='t')} signatures={source!.signatures[sheet]} sheets={sheets} referenceEdits={source!.referenceEdits[sheet]} readOnly/></div>
-                            :<><dl className="aji-admin-facts">{Object.entries(detail.forms.details||{}).filter(([key, value])=>!key.toLowerCase().includes('signature')&&value).map(([key,value])=><div key={key}><dt>{fields[key as keyof typeof fields]||key}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>
+                            :<><dl className="aji-admin-facts">{Object.entries(fields).filter(([key])=>{const d=(detail.forms.details||{}) as Record<string,unknown>; return key!=='number'&&!/signature/i.test(key)&&typeof d[key]==='string'&&!!d[key];}).map(([key,label])=><div key={key}><dt>{label}</dt><dd><bdi>{String((detail.forms.details as Record<string,unknown>)[key])}</bdi></dd></div>)}</dl>
                             <div className="wo-library-list aji-admin-list"><ul>{detail.forms.list.filter(i=>sheets[i]).map(i=><li key={i}><button type="button" className="wo-library-order" onClick={()=>setSheet(i)}><span><b>{sheets[i].name}</b></span><span aria-hidden="true">‹</span></button></li>)}</ul></div></>}
                         </>:<p role="status" className="aji-admin-empty">جارٍ التحميل…</p>)
                         :<div className="wo-library-list aji-admin-list">
