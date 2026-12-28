@@ -27,7 +27,7 @@ import { configuredOrderLinks, fields, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
 
-import { jRecentOrders, jDashboard, jWorkflow, jOrderFacts, jStateChip } from './layers/aji-home';
+import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library } from './layers/aji-home';
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
 
@@ -453,7 +453,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M13 5H5v14h8m3-11 4 4-4 4m4-4H9"/></svg>خروج</button></div></div>}
 
         {open === null && !attOpen && <>
-            {!cur && <jRecentOrders orders={regionOrders} userId={uid} onSelect={selectOrder} onBrowse={() => setLibraryOpen(true)} />}
+            {!cur && regionOrders.length > 0 && <RecentOrders orders={regionOrders} userId={uid} onSelect={selectOrder} onBrowse={() => setLibraryOpen(true)} />}
             {!cur && <RegionGate value={region} onChange={changeRegion} disabled={creating || !!busy} />}
             {<div className="xl-box2">
                 <label className="xl-sel"><span className="aji-order-picker-label" aria-hidden="true" hidden>رقم أمر العمل</span>
@@ -464,8 +464,8 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                 </label>
                 {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : 'أمر عمل جديد'}</button>}
             </div>}
-            {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><jDashboard orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
-            {libraryOpen && <OrderLibrary orders={regionOrders} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
+            {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><DashboardLibrary orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
+            {libraryOpen && <Library orders={regionOrders} userId={uid} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
             {!cur && !adding && !!region && <AdminPanel key={region} region={region} client={sb} uid={uid} online={online} validated={true} sessionKey={slot+':'+uid} onCopied={onCopied} />}
             {adminCopy && <div className="xl-warn" role="status"><strong>نسخة الإدارة</strong><p>{source ? <>مرجع الأصل: <bdi>{source.number}</bdi></> : copyUnavailable ? 'تعذّر تحميل مرجع الأصل.' : 'جارٍ التحقق من مرجع الأصل…'}</p></div>}
@@ -553,7 +553,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                         <span className="xl-fc">‹</span>
                     </button>}
                 </div>}
-                {canEdit && !edit && cur.forms.list.length > 0 && <jWorkflow
+                {canEdit && !edit && cur.forms.list.length > 0 && <Workflow
                     saveText="حفظ"
                     onSave={async ()=>{
                         const pending = latest.current[cur.id] || saving.current[cur.id];

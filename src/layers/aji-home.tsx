@@ -200,3 +200,54 @@ export function jWorkflow({ saveText, onSave, onAttach, onExport, canExport, bus
         </button>
     </section>;
 }
+
+const normalize = (v: string) => v.normalize('NFKC')
+    .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776))
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+
+export function jLibrary({ orders, userId, currentId, onSelect, onClose }: {
+    orders: HomeOrder[]; userId: string; currentId: string; onSelect: (id: string) => void; onClose: () => void;
+}) {
+    const dialog = React.useRef<HTMLDialogElement>(null), search = React.useRef<HTMLInputElement>(null);
+    const title = React.useId();
+    const [q, Q] = React.useState(''), [state, setState] = React.useState('all');
+    React.useEffect(() => { dialog.current?.showModal(); search.current?.focus(); }, []);
+    const tokens = normalize(q).split(' ').filter(Boolean);
+    const start = (o: HomeOrder & { forms: { details?: { startDate?: string } | null } }) =>
+        typeof o.forms.details?.startDate === 'string' ? jFormattedDate(o.forms.details.startDate) : '';
+    const list = jSort(orders, userId).filter(o => {
+        const d = (o.forms.details || {}) as { contractor?: string; location?: string };
+        const candidate = [o.number, d.contractor, d.location].filter(Boolean).map(x => normalize(String(x)));
+        return (state === 'all' || jLibraryState(o) === state) && tokens.every(t => candidate.some(x => x.includes(t)));
+    });
+    const label = (name: string, child: React.ReactNode) => <label className="xl-sel"><span>{name}</span>{child}</label>;
+    return <dialog ref={dialog} className="wo-library aji-library" dir="rtl" aria-labelledby={title}
+        onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+        onCancel={e => { e.preventDefault(); onClose(); }}>
+        <div className="wo-library-panel">
+            <header className="wo-library-header">
+                <div className="wo-library-title"><Icon d={jUI.folder} /><h2 id={title}>كل أوامر العمل</h2></div>
+                <button className="wo-library-close" type="button" aria-label="إغلاق أوامر العمل" onClick={onClose}>×</button>
+            </header>
+            <div className="wo-library-filter">
+                {label('ابحث في أوامر العمل', <input ref={search} type="search" autoComplete="off" value={q} dir="auto" className="xl-name" placeholder="رقم أو موقع أو مقاول" onChange={e => Q(e.target.value)} />)}
+                {label('الحالة', <select className="aji-state-select" aria-label="الحالة" value={state} onChange={e => setState(e.target.value)}>
+                    <option value="all">كل الحالات</option>
+                    {jStateOptions()}
+                    {orders.some(o => jLibraryState(o) === 'admin') ? <option value="admin">نسخ الإدارة</option> : null}
+                </select>)}
+                <span className="wo-library-count" role="status">{`${jF.format(list.length)} من ${jF.format(orders.length)} أمر عمل`}</span>
+            </div>
+            <div className="wo-library-list">
+                {list.length ? <ul>{list.map(o => <li key={o.id}>
+                    <button type="button" className="wo-library-order" aria-current={o.id === currentId ? 'true' : undefined} onClick={() => onSelect(o.id)}>
+                        <span><bdi dir="ltr">{jOrderDisplayTitle(o)}</bdi><small>{[(o.forms.details as { location?: string } | null)?.location, (o.forms.details as { contractor?: string } | null)?.contractor].filter(Boolean).join(' · ')}</small></span>
+                        <span>{jStateChip(o)}<small>{start(o)}</small></span>
+                        <Icon d={jUI.left} />
+                    </button>
+                </li>)}</ul> : <p>لا توجد أوامر عمل مطابقة.</p>}
+            </div>
+        </div>
+    </dialog>;
+}
