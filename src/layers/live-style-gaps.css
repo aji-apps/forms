@@ -1,0 +1,183 @@
+/* Rules that exist in the live page stylesheet but not in src/style.css.
+ * Lifted verbatim from the live page so the shell renders the same. */
+.xl-app .wo-library-trigger.aji-admin-trigger{color:#fff4bd;background:#17170f;border-color:#17170f;margin-block:7px}
+.xl-app .wo-library-trigger.aji-admin-trigger:active{background:#383017}
+.aji-admin-trigger small{color:#f3d100;margin-inline-start:auto;font-size:12px}
+.aji-admin-panel{gap:10px;max-height:min(750px,87dvh)}
+.aji-admin-header{margin:0}
+.aji-admin-header small{color:#645d3d;font-size:13px}
+.aji-admin-header h2:focus{outline:none}
+.aji-admin-preview{color:#4f431b;background:#fff3b3;border:1px solid #ecdb85;border-radius:9px;margin:0;padding:6px 10px;font-size:12px;font-weight:700}
+.aji-admin-body{overscroll-behavior:contain;min-height:0;overflow:auto}
+.aji-admin-filter{margin-block:6px 10px}
+.aji-admin-filter input[type=search]:placeholder-shown{direction:rtl}
+.aji-admin-list{overflow:visible}
+.aji-admin-context{flex-wrap:wrap;align-items:center;gap:5px 10px;margin-block-end:10px;display:flex}
+.aji-admin-context bdi,.aji-admin-email,.aji-admin-facts dd{overflow-wrap:anywhere;min-width:0}
+.aji-admin-context bdi{color:#5c5331;font-size:13px;font-weight:700}
+.aji-admin-context .aji-admin-back,.aji-admin-pages button,.aji-admin-empty button{min-height:44px}
+.aji-admin-list .wo-library-order b bdi{display:inline}
+.aji-admin-facts{background:#fff;border:1px solid #ece4b8;border-radius:11px;margin:0 2px 14px;padding:5px 12px}
+.aji-admin-facts>div{border-block-end:1px solid #ece4b8;padding:7px 0}
+.aji-admin-facts>div:last-child{border:0}
+.aji-admin-facts dt{color:#645d3d;font-size:12px}
+.aji-admin-facts dd{text-align:start;margin:1px 0 0;font-weight:650}
+.aji-admin-section,.aji-admin-sheet h3{align-items:center;gap:6px;margin:12px 3px 5px;font-size:15px;display:flex}
+.aji-admin-sheet .xl-tools{margin-block:4px}
+.aji-admin-pages{flex-wrap:wrap;gap:6px;margin:6px 2px 0;display:flex}
+.aji-admin-pages:empty{display:none}
+.aji-admin-empty{text-align:center;color:#645d3d;padding:12px 6px}
+.aji-admin-mfa p{line-height:1.6}
+.aji-admin-mfa .xl-pill{min-height:44px}
+.aji-admin-mfa form{margin-block-start:12px}
+.aji-admin-mfa .xl-go{margin-block-start:8px}
+.aji-admin-mfa-qr{background:#fff;border:6px solid #fff;width:160px;height:160px;margin-block:8px 10px;display:block}
+.aji-admin-mfa-key{overflow-wrap:anywhere}
+.aji-account-stop.xl-pill{color:#811e11;background:#fff4ed;border-color:#bd6a5a;min-height:44px;font-weight:680}
+.aji-admin-list li>.aji-account-stop{margin:5px 5px 5px auto;display:block}
+.aji-account-disabled{color:#645d3d;margin:6px;display:block}
+.aji-account-confirm{background:#fffaf0;border:1px solid #e2cd9f;border-radius:12px;padding:14px}
+.aji-account-confirm p{margin-block:0 10px;line-height:1.6}
+.aji-account-confirm .aji-account-confirm-label{color:#645d3d;margin-block-end:4px;font-size:13px}
+.aji-account-confirm bdi{overflow-wrap:anywhere;margin-block-end:12px;font-weight:700;display:inline-block}
+.aji-account-confirm-actions{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}
+.aji-account-confirm-actions .xl-pill{min-height:44px}
+.aji-account-row-actions{flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:5px;margin:4px 5px 7px;display:flex}
+.aji-account-entry.xl-pill,.aji-account-cancel.xl-pill,.aji-account-options .xl-pill{min-height:44px}
+.aji-account-options{gap:8px;margin-bottom:10px;display:grid}
+.aji-account-options section{background:#fff;border:1px solid #ece4b8;border-radius:9px;padding:9px 10px}
+.aji-account-options section p{margin:6px 0 0;font-size:14px}
+.aji-account-confirm .aji-account-retention{color:#594b2a;font-size:14px}
+.aji-order-copy{border-block-end:1px solid var(--xl-line);margin-block-end:12px;padding-block-end:9px}
+.aji-order-copy p{margin:5px 0 8px;line-height:1.6}
+.aji-copy-reference{justify-items:start;gap:8px;margin:0 0 10px;padding:12px 14px;display:grid}
+.aji-copy-reference p{margin:0;line-height:1.6}
+.aji-admin-sign-dialog{max-height:92dvh;overflow:auto}
+.aji-sign-forms{max-height:min(19dvh,110px);margin:6px 0 12px;padding-inline-start:22px;overflow:auto}
+.aji-password-recovery .aji-password-form{padding:12px 4px}
+.aji-password-form p{margin:2px 0;line-height:1.65}
+.aji-password-actions{flex-wrap:wrap;justify-content:flex-start;gap:7px;margin-block-start:4px;display:flex}
+.aji-password-actions button,.aji-password-form .xl-pill{min-height:44px}
+.aji-password-dialog .wo-library-panel{gap:8px;overflow:auto}
+.aji-password-dialog h2{margin:0;font-size:20px}
+.aji-password-trigger{min-height:44px;margin-block:3px 6px}
+.xl-app{--xl-ink:#14120a;--xl-mut:#6b6648;--xl-a:#14120a;--xl-b:#f3d100;--xl-soft:#fff7c2;--xl-line:#e6dfae;color:var(--xl-ink);font-family:inherit}
+.xl-paper{transform-origin:100% 0;background:#fff;position:relative}
+.xl-card{max-width:900px;margin:0 auto}
+.xl-user:not(.xl-user-home) .xl-account-email{overflow-wrap:anywhere;min-width:0}
+.xl-user:not(.xl-user-home) .xl-account-actions{flex:none}
+.xl-user-home .xl-account-email{min-height:38px;color:var(--xl-ink);padding:0}
+.xl-user-home .xl-account-email bdi{font-size:13px}
+.xl-user-home .xl-account-email>span{flex:none}
+.xl-user-home .xl-account-actions{gap:8px;width:100%}
+.xl-user-home .xl-account-actions>.xl-pill{background:#fbf8ed;border-color:#e8dfbf;border-radius:10px;justify-content:center;align-items:center;gap:6px;min-height:41px;display:flex}
+.xl-user-home .xl-account-actions>.xl-pill:active{background:#fff0a9}
+.xl-user-home button:focus-visible{outline-offset:2px;outline:2px solid #806400}
+.xl-accounts-dialog .wo-library-panel{gap:8px;overflow:auto}
+.xl-accounts-dialog h2{margin:0;font-size:20px}
+.xl-accounts-note{color:var(--xl-mut);margin:0;font-size:13px}
+.xl-accounts-list{gap:5px;margin:0;padding:0;list-style:none;display:grid}
+.xl-accounts-list bdi{overflow-wrap:anywhere;min-width:0}
+.xl-accounts-list small{flex:none}
+body,.xl-card{background:#fffdf2}
+.xl-account-engineer .xl-engineer{background:#fffdf1;border-radius:12px;margin:7px 0 0;padding:0 9px}
+.xl-account-engineer .xl-engineer-row{min-height:42px}
+.xl-account-engineer .xl-engineer-label{gap:0}
+.xl-account-engineer .xl-engineer-label span{font-size:11px}
+.xl-account-engineer .xl-engineer-label strong{font-size:13px}
+.xl-account-engineer .xl-engineer-row>.xl-pill{min-height:38px;padding:0 9px;font-size:12px}
+.xl-archive-notice{color:var(--xl-mut);margin:0 0 8px;font-size:13px;line-height:1.6}
+.xl-compact-home{gap:12px;display:grid}
+.xl-compact-home>.xl-hero{border-bottom-width:4px;border-radius:18px;padding:20px 15px 21px;box-shadow:0 4px 12px #14120a24!important}
+.xl-compact-home>.xl-hero:after{inset-inline:auto -38px;width:122px;height:122px;bottom:-61px}
+.xl-compact-home>.xl-hero .xl-logo{border-radius:13px;width:44px;height:44px;top:20px;left:15px}
+.xl-compact-home>.xl-hero h1{margin:6px 0 3px;padding-inline-end:50px;font-size:clamp(20px,5.9vw,26px);line-height:1.3}
+@media(min-width:700px){.xl-compact-home>.xl-hero .xl-logo{border-radius:14px;width:48px;height:48px}}
+@media(min-width:700px){.xl-compact-home>.xl-hero h1{padding-inline-end:54px}}
+.xl-compact-home>.xl-hero p:not(.xl-copyright){font-size:12px;line-height:1.5}
+.xl-compact-home>.xl-hero .xl-copyright{margin-top:6px!important}
+.xl-user-home{background:#fff;border:1px solid #e8e0bd;border-radius:17px;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding:9px 12px;display:grid}
+.xl-user-home .xl-account-engineer{min-width:0}
+.xl-user-home .xl-engineer{background:0 0;border:0;margin:0;padding:0}
+.xl-user-home .xl-home-email-row{border-bottom:1px solid #eee8d3;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;padding-bottom:4px;display:flex}
+.xl-user-home .xl-home-email-row>span{color:var(--xl-mut);flex:none;font-size:11px}
+.xl-user-home .xl-engineer-row{min-height:44px}
+.xl-user-home .xl-engineer-label strong{font-size:14px}
+.xl-user-home .xl-engineer-row>.xl-pill{min-height:36px;color:var(--xl-ink);background:#faf5df;border-color:#e8dfb5;padding-inline:10px}
+.xl-user-home .xl-account-actions>.xl-pill svg{flex:none;width:15px;height:15px}
+.xl-user-home .xl-account-actions>.xl-pill.xl-logout{color:#88411e}
+.xl-home-work{background:#fff;border:1px solid #e2c64e;border-radius:17px;min-width:0;padding:12px}
+.xl-home-work .xl-box2{grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 8px;display:grid}
+.xl-home-work .xl-sel>span{color:var(--xl-ink);align-items:center;gap:6px;font-size:14px;display:flex}
+.xl-home-work .xl-sel>span:before{content:"";background:#edbd00;border-radius:50%;block-size:7px;inline-size:7px}
+.xl-home-work select{background:#fcfaf0;min-height:44px;font-size:14px}
+.xl-home-work .xl-add{background:#f3c813;border-radius:12px;justify-content:center;align-items:center;gap:6px;width:100%;min-height:45px;display:inline-flex}
+.xl-home-work .xl-add svg{width:16px;height:16px}
+.xl-home-work .wo-library-trigger{background:#faf6e5;border-radius:12px;min-height:42px;padding:7px 10px;font-size:14px}
+.xl-home-work .wo-library-trigger>svg{width:17px;height:17px}
+.xl-compact-home>.xl-emptyc{border-radius:17px;gap:7px;margin:0;padding:17px 14px;background:#fffcf0!important}
+.xl-compact-home>.xl-emptyc .xl-bubble{width:43px;height:43px;color:var(--xl-ink);background:#f3c813;border-radius:12px;margin-inline:auto}
+.xl-compact-home>.xl-emptyc .xl-bubble svg{width:23px;height:23px;margin:0;display:block}
+.xl-compact-home>.xl-emptyc>span{max-width:29ch;font-size:13px;line-height:1.55}
+.xl-compact-home>.xl-saved:empty{display:none}
+.xl-appearance{min-height:38px;color:var(--xl-mut);justify-content:center;align-items:center;gap:9px;margin-top:6px;margin-bottom:-3px;font-size:12px;display:flex}
+.xl-appearance>div{background:#fff;border:1px solid #e8dfbf;border-radius:999px;align-items:center;gap:2px;padding:2px;display:flex}
+.xl-appearance button{min-height:39px;color:var(--xl-mut);font:inherit;cursor:pointer;background:0 0;border:0;border-radius:999px;justify-content:center;align-items:center;gap:5px;padding:0 12px;font-weight:700;display:flex}
+.xl-appearance button[aria-pressed=true]{color:#14120a;background:#f9e48d}
+.xl-appearance button svg{width:15px;height:15px}
+.xl-appearance button:focus-visible{outline-offset:1px;outline:2px solid #9f7800}
+html[data-aji-appearance=dark],[data-aji-appearance=dark] body,[data-aji-appearance=dark] .xl-card{background:#10100e}
+[data-aji-appearance=dark] .xl-app{--aji-readable:#f8f4e5;--aji-secondary:#d8cfb5;--aji-raised:#29271f;--aji-outline:#74694e;--aji-warm:#f5ce8f;--aji-error:#ffd5cb}
+[data-aji-appearance=dark] .xl-compact-home>.xl-hero{background:linear-gradient(135deg,#211e16,#151411 72%)!important;box-shadow:0 4px 12px #0006!important}
+[data-aji-appearance=dark] .xl-appearance>div{background:#1e1d18;border-color:#494333}
+[data-aji-appearance=dark] .xl-appearance button[aria-pressed=true]{background:#f4cf3c}
+[data-aji-appearance=dark] .xl-user-home,[data-aji-appearance=dark] .xl-home-work,[data-aji-appearance=dark] .wo-details,[data-aji-appearance=dark] .xl-panel,[data-aji-appearance=dark] .xl-atts,[data-aji-appearance=dark] .wo-library{color:var(--xl-ink);background:#1d1c17;border-color:#494333}
+[data-aji-appearance=dark] .xl-home-work{border-color:#736039}
+[data-aji-appearance=dark] .xl-user-home .xl-home-email-row{border-color:#3d382c}
+[data-aji-appearance=dark] .xl-engineer-label strong,[data-aji-appearance=dark] .xl-compact-home .xl-home-work .xl-sel>span{color:var(--xl-ink)}
+[data-aji-appearance=dark] .xl-user-home .xl-account-actions>.xl-pill,[data-aji-appearance=dark] .xl-user-home .xl-engineer-row>.xl-pill,[data-aji-appearance=dark] .wo-library-trigger,[data-aji-appearance=dark] .wo-library-order,[data-aji-appearance=dark] .wo-library-close,[data-aji-appearance=dark] .xl-app>.xl-user:not(.xl-user-home) .xl-pill{color:var(--xl-ink);background:#2b281e;border-color:#494333}
+[data-aji-appearance=dark] .wo-library-order[aria-current=true],[data-aji-appearance=dark] .wo-library-order:active{background:#3c3320;border-color:#96772e}
+[data-aji-appearance=dark] .wo-library-order small,[data-aji-appearance=dark] .wo-library-order>span:last-child,[data-aji-appearance=dark] .wo-library-count{color:var(--xl-mut)}
+[data-aji-appearance=dark] .xl-home-work .xl-add,[data-aji-appearance=dark] .xl-compact-home .xl-bubble{color:#171409;background:#f0c522}
+[data-aji-appearance=dark] .xl-app .xl-emptyc{background:#1a1914!important;border-color:#5e5334!important}
+[data-aji-appearance=dark] .xl-app .xl-sel select,[data-aji-appearance=dark] .xl-name{color:#f8f4e5;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background:#29271f;border-color:#514a38}
+[data-aji-appearance=dark] .xl-form{color:var(--xl-ink);background:#26231b;border-color:#494333}
+[data-aji-appearance=dark] .xl-atts p,[data-aji-appearance=dark] .xl-atts figcaption{color:var(--xl-mut)}
+[data-aji-appearance=dark] .wo-details{--entry-line:#625944;--entry-bg:#29271f;--entry-text:#f8f4e5;--entry-muted:#c4bead}
+[data-aji-appearance=dark] .wo-details .wo-title p{color:var(--xl-mut)}
+[data-aji-appearance=dark] .xl-paper{color:#14120a;--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}
+[data-aji-appearance=dark] .xl-app .xl-pill:not(.on):not(.danger):not(:where(.aji-order-action-row > button)){color:var(--xl-ink);background:#2b281e;border-color:#494333}
+[data-aji-appearance=dark] .xl-user-home .xl-account-actions>.xl-pill.xl-logout{color:#f1a88c}
+[data-aji-appearance=dark] .aji-admin-context bdi,[data-aji-appearance=dark] .aji-admin-header small,[data-aji-appearance=dark] .aji-admin-empty,[data-aji-appearance=dark] .aji-admin-facts dt,[data-aji-appearance=dark] .xl-saved{color:var(--xl-mut)}
+[data-aji-appearance=dark] .aji-admin-facts{background:#29271f;border-color:#494333}
+[data-aji-appearance=dark] .aji-admin-facts>div{border-color:#494333}
+[data-aji-appearance=dark] .xl-modal-box,[data-aji-appearance=dark] .aji-account-confirm,[data-aji-appearance=dark] .aji-account-options section{color:var(--xl-ink);background:#29271f;border-color:#5b543e}
+[data-aji-appearance=dark] .aji-account-confirm-label,[data-aji-appearance=dark] .aji-account-confirm .aji-account-retention,[data-aji-appearance=dark] .xl-export .xl-warn{color:var(--xl-mut)}
+.xl-box2 .xl-order-select select,.xl-box2>.xl-add{font-size:16px;font-weight:700}
+.xl-home-link.xl-pill{justify-content:center;align-items:center;gap:6px;min-height:44px;display:inline-flex}
+.xl-home-link svg{flex:none;width:16px;height:16px}
+.xl-app .xl-name::placeholder{color:#645e4a;opacity:1}
+.xl-app .xl-go:disabled{opacity:1;cursor:not-allowed;color:#372c11!important;background:#eadf9b!important}
+.xl-app .xl-add:disabled,.xl-app .xl-pill:disabled,.xl-app .wo-library-close:disabled{cursor:not-allowed;opacity:1}
+[data-aji-appearance=dark] .xl-app :is(.xl-sel,.xl-empty,.xl-hint,.xl-tools,.xl-bar,.wo-actions span,.wo-library-list p,.aji-account-disabled,.xl-accounts-note,.xl-engineer-hint,.xl-archive-notice,.xl-warn){color:var(--aji-secondary)}
+[data-aji-appearance=dark] .xl-app .wo-details .xl-sel{color:var(--entry-text)}
+[data-aji-appearance=dark] .xl-app :is(.wo-title h2,.aji-account-confirm bdi,.aji-account-options section p,.aji-password-recovery p:not(.xl-err)){color:var(--aji-readable)}
+[data-aji-appearance=dark] .xl-app :is(.wo-required,.wo-unlink){color:var(--aji-warm)}
+[data-aji-appearance=dark] .xl-app .xl-name::placeholder{color:var(--aji-secondary);opacity:1}
+[data-aji-appearance=dark] .xl-app .xl-name[aria-invalid=true]{border-color:#f69a85}
+[data-aji-appearance=dark] .xl-app .xl-fc{opacity:1;color:var(--aji-secondary)!important}
+[data-aji-appearance=dark] .xl-app :is(.xl-panel h3 em,.xl-bubble){color:#171409;background:#f0c522}
+[data-aji-appearance=dark] .xl-app .xl-pick-row:hover{background:#3c3320}
+[data-aji-appearance=dark] .xl-app .xl-err{color:var(--aji-error);background:#461f1c}
+[data-aji-appearance=dark] .xl-app .xl-engineer-status{color:#a9eab3}
+[data-aji-appearance=dark] .xl-app .aji-admin-preview{border-color:var(--aji-outline);color:#ffe08f;background:#3b3018}
+[data-aji-appearance=dark] .xl-app :is(.aji-account-confirm,.aji-account-options section){background:var(--aji-raised);color:var(--aji-readable);border-color:var(--aji-outline)}
+[data-aji-appearance=dark] .xl-app :is(.aji-account-confirm .aji-account-confirm-label,.aji-account-confirm .aji-account-retention){color:var(--aji-secondary)}
+[data-aji-appearance=dark] .xl-app .aji-account-stop.xl-pill:not(.on):not(.danger){color:var(--aji-error);background:#45221d;border-color:#c07766}
+[data-aji-appearance=dark] .xl-app .xl-go:disabled{color:#fff2bd!important;background:#665525!important}
+[data-aji-appearance=dark] .xl-app :is(.xl-sel select,.xl-name,.wo-sign-control,.wo-date-entry){border-color:#827653}
+[data-aji-appearance=dark] .xl-app :is(.xl-name,.xl-sel select,.wo-date-entry,.wo-sign-control,.xl-pick-row,.wo-library-order,.wo-library-close,.wo-library-trigger):focus-visible{outline-offset:2px;outline:2px solid #eacb61}
+.aji-view-zoom{display:flex;flex:1 0 100%;min-width:0;max-width:220px;align-items:center;gap:8px}
+.aji-view-zoom-slider{flex:1;min-width:0;height:40px;margin:0;cursor:pointer;accent-color:#876a06}
+.aji-view-zoom-slider:focus-visible{outline:2px solid #876a06;outline-offset:2px;border-radius:4px}
+.aji-view-zoom-value{flex:0 0 4ch;font-size:13px;text-align:end;font-variant-numeric:tabular-nums}

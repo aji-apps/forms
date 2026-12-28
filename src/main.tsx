@@ -3,6 +3,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './style.css';
+import './layers/live-style-gaps.css';
 import './layers/aji-exterior-style.css';
 import './layers/aji-overhead-form-fixes.css';
 import './layers/aji-archive-region-style.css';
