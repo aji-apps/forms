@@ -30,6 +30,7 @@ import type { Details } from './orderFields';
 import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library, jOverviewAttachments as OverviewAttachments, jOrderHead as OrderHead, jTopNav as TopNav, jOrderFacts as Facts, jStateChip as Chip, jAccount as AccountMenu, jOrderRecord as OrderRecord } from './layers/aji-home';
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
+const folder = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
 
 const errAr = (m: string) => {
     if (/invalid login/i.test(m)) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
@@ -520,11 +521,11 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             }} />}
 
 
-            {!cur && activeCatalog && !adding && <div className="xl-emptyc">
-                <div className="xl-bubble"><Ico d={doc} /></div>
+            {!cur && activeCatalog && !adding && <section className="xl-emptyc aji-home-order-guide">
+                <div className="xl-bubble"><Ico d={folder} /></div>
                 <b>{regionOrders.length ? 'اختر أمر عمل' : 'لا توجد أوامر عمل بعد'}</b>
                 <span>{regionOrders.length ? 'اختر أمر عمل من القائمة لعرض نماذجه.' : 'اضغط على «أمر عمل جديد»، وأدخل رقمه، ثم اختر النماذج المطلوبة.'}</span>
-            </div>}
+            </section>}
 
             {cur && !adding && !editingDetails && <>
 

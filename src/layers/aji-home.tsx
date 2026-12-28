@@ -61,7 +61,7 @@ export function jDashboard({ orders, onBrowse }: { orders: unknown[]; onBrowse: 
 
 export function jChooseOrder({ hasOrders }: { hasOrders: boolean }) {
     return <section className="xl-emptyc aji-home-order-guide">
-        <div className="xl-bubble"><Icon d={jUI.doc} /></div>
+        <div className="xl-bubble"><Icon d={jUI.folder} /></div>
         <b>{hasOrders ? 'اختر أمر عمل' : 'لا توجد أوامر عمل بعد'}</b>
         <span>{hasOrders ? 'اختر أمر عمل من القائمة لعرض نماذجه.' : 'اضغط على «أمر عمل جديد»، وأدخل رقمه، ثم اختر النماذج المطلوبة.'}</span>
     </section>;
