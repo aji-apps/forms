@@ -27,7 +27,7 @@ import { configuredOrderLinks, fields, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
 
-import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library, jOverviewAttachments as OverviewAttachments } from './layers/aji-home';
+import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library, jOverviewAttachments as OverviewAttachments, jOrderHead as OrderHead, jTopNav as TopNav, jOrderFacts as Facts, jStateChip as Chip } from './layers/aji-home';
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
 
@@ -429,13 +429,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
         {inDetail && cur ? <>
             <header className="aji-detail-mast"><img src={ajiLogo} alt="AJi"/><div><span>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number,cur.forms.details?.kind)}</bdi></span><h1 ref={titleRef} tabIndex={-1}>{attOpen?'المرفقات':open!==null?sheets[open].name:''}</h1></div>{picker(true)}</header>
             <nav className="aji-detail-nav" aria-label="التنقل والحساب"><button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg> الرئيسية</button>{attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}</nav>
-        </> : overview && cur ? <header className="aji-overview-title">
-            <div><h1>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></h1>
-                {cur.forms.details?.location && <p>{cur.forms.details.location}</p>}</div>
-            <nav className="aji-overview-nav" aria-label="التنقل والحساب">
-                <button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><Ico d="M3 10l9-7 9 7v11h-6v-7H9v7H3z" /> الرئيسية</button>{picker(true)}
-            </nav>
-        </header> : <header className="xl-hero aji-mast">
+        </> : overview && cur ? <OrderHead order={cur} titleRef={titleRef} navigation={<TopNav onHome={()=>selectOrder('')} disabled={!!busy} account={picker(true)} />} /> : <header className="xl-hero aji-mast">
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
             <div className="aji-mast-title">
                 <span className="aji-eyebrow xl-kicker">{cur && inDetail ? `أمر العمل ${displayOrderNumber(cur.number, cur.forms.details?.kind)}` : 'إقفالات الموقع'}</span>
@@ -470,7 +464,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
             {!cur && !adding && !!region && <AdminPanel key={region} region={region} client={sb} uid={uid} online={online} validated={true} sessionKey={slot+':'+uid} onCopied={onCopied} />}
             {adminCopy && <div className="xl-warn" role="status"><strong>نسخة الإدارة</strong><p>{source ? <>مرجع الأصل: <bdi>{source.number}</bdi></> : copyUnavailable ? 'تعذّر تحميل مرجع الأصل.' : 'جارٍ التحقق من مرجع الأصل…'}</p></div>}
-            {cur && !adminCopy && !adding && !editingDetails && !edit && <section className="aji-state-card" aria-label="حالة أمر العمل"><label>حالة الأمر
+            {cur && !adminCopy && !adding && !editingDetails && !edit && <section className="aji-state-card" aria-label="حالة أمر العمل">{Chip(cur)}<label>حالة الأمر
                 <select aria-label="حالة الأمر" className="aji-state-select" disabled={!!busy} value={workStateOf(cur.forms.workState)} onChange={e => {
                     const next = e.currentTarget.value; if (isWorkState(next)) update(cur.id, o => ({ ...o, forms: { ...o.forms, workState: next } }));
                 }}>{Object.entries(workStates).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
