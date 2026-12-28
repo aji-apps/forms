@@ -424,10 +424,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
     const picker = (compact=false) => <AccountPicker compact={compact} activeSlot={slot} session={session} sessionVerified={true} online={online}
         canOpen={()=>!exportInFlight.current && !creating && !busy} onSelected={async(next, selected)=>!exportInFlight.current && !creating && !busy && await drainSaves() && await onSelected(next, selected)} />;
     const overview = !!cur && !inDetail;
-    const shell = inDetail
-        ? (attOpen ? ' aji-inner aji-attachments' : ' aji-inner')
-        : (cur && !adding ? (overview ? ' aji-order aji-order-overview' : ' aji-order') : ' aji-setup');
-    return <div className={`xl-app aji-exterior${shell}`}>
+    return <div className={`xl-app aji-workspace${inDetail?' aji-in-detail':overview?' aji-compact-overview':''}`}>
         {inDetail && cur ? <>
             <header className="aji-detail-mast"><img src={ajiLogo} alt="AJi"/><div><span>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number,cur.forms.details?.kind)}</bdi></span><h1 ref={titleRef} tabIndex={-1}>{attOpen?'المرفقات':open!==null?sheets[open].name:''}</h1></div>{picker(true)}</header>
             <nav className="aji-detail-nav" aria-label="التنقل والحساب"><button type="button" className="xl-pill" disabled={!!busy} onClick={()=>selectOrder('')}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg> الرئيسية</button>{attOpen && <button type="button" className="xl-back" disabled={!!busy} onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}</nav>
