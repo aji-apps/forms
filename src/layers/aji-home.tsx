@@ -251,3 +251,13 @@ export function jLibrary({ orders, userId, currentId, onSelect, onClose }: {
         </div>
     </dialog>;
 }
+
+export function jAccount({ name, controls }: { name?: string; controls?: React.ReactNode }) {
+    return <details className="aji-account-menu">
+        <summary aria-label="الحساب">الحساب</summary>
+        <div className="aji-account-drawer">
+            <b>{name || 'الحساب'}</b>
+            {controls}
+        </div>
+    </details>;
+}
