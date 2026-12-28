@@ -65,10 +65,11 @@ function Auth({sb, slot, onSelected}: {sb:AccountClient;slot:string;onSelected:(
         finally { setBusy(false); }
     };
     return <div className={mode === 'in' ? 'xl-app aji-signin' : 'xl-app'}>
+        {mode === 'in' && <Appearance />}
         <header className="aji-signin-brand"><img src={ajiLogo} alt="AJi" width="100" height="100" /><h1>إقفالات الموقع</h1><p>نماذج أوامر العمل</p></header>
         {mode === 'forgot' ? <ResetRequest client={sb} online={navigator.onLine} onBack={() => setMode('in')} /> : <form className="xl-authf" onSubmit={go}>
             {mode === 'up' && <label className="xl-sel"><span>اسم المهندس</span><input className="xl-name" dir="auto" autoComplete="name" required maxLength={MAX_ENGINEER_NAME} value={name} onChange={e => setName(e.target.value)} /></label>}
-            <label className="xl-sel"><span>البريد الإلكتروني</span><input className="xl-name" type="email" dir="ltr" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+            <label className="xl-sel"><span>البريد الإلكتروني</span><input className="xl-name" type="email" dir="ltr" autoComplete="email" placeholder="engineer@example.com" required value={email} onChange={e => setEmail(e.target.value)} /></label>
             <label className="xl-sel"><span>كلمة المرور</span><input className="xl-name" type="password" dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={6} value={pw} onChange={e => setPw(e.target.value)} /></label>
             {err && <p className="xl-err" role="alert">{err}</p>}
             {mode === 'in' && <button type="button" className="aji-login-recovery" disabled={busy} onClick={() => { setPw(''); setErr(''); setMode('forgot'); }}>نسيت كلمة المرور؟</button>}
@@ -642,7 +643,7 @@ function AccountApp() {
     const body = session === undefined
         ? <div className="xl-app"><p className="xl-saved">…</p></div>
         : <div className="xl-card">{session ? <Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /> : <Auth sb={sb} slot={slot} onSelected={onSelected} />}</div>;
-    return <><AjiStartup /><Appearance />{body}</>;
+    return <><AjiStartup />{body}</>;
 }
 
 export function App() {
