@@ -80,23 +80,83 @@ export function AdminPanel({client,uid,online,validated,sessionKey,region,onCopi
     const source=detail?resolvedOrder(detail,sheets):undefined;
     const heading=manage?(action==='delete'?'حذف الحساب نهائيًا':action==='suspend'?'إيقاف الدخول':'إدارة الحساب'):sheet!==null?'عرض النموذج':selected?`أمر العمل ${selected.number}`:subject?'أوامر العمل':'لوحة الإدارة';
     return <>
-        <button ref={trigger} type="button" className="wo-library-trigger aji-admin-trigger" aria-haspopup="dialog" disabled={opening||!validated||statusFor!==sessionKey} onClick={()=>{setOpening(true);setAccessRefresh(n=>n+1);setOpen(true);}}><span>لوحة الإدارة</span><small>للعرض فقط</small></button>
+        <button ref={trigger} type="button" className="wo-library-trigger aji-admin-trigger" aria-haspopup="dialog" disabled={opening||!validated||statusFor!==sessionKey} onClick={()=>{setOpening(true);setAccessRefresh(n=>n+1);setOpen(true);}}>
+            <AdminShield/><span>لوحة الإدارة</span><small>للعرض فقط</small>
+        </button>
         {open&&!opening&&(access==='setup'||access==='verify')&&<AdminMfa key={`${access}:${factorId||''}`} client={client} state={access} factorId={factorId} onClose={close} onVerified={()=>setAccessRefresh(n=>n+1)}/>}
-        {open&&!opening&&ready&&<dialog ref={dialog} className="wo-library aji-admin-dialog" aria-labelledby="aji-admin-title" onCancel={e=>{e.preventDefault();close();}}>
-            <div className="wo-library-panel aji-admin-panel"><header className="wo-library-header"><div><h2 id="aji-admin-title">{heading}</h2>{!manage&&<small>الأصل للعرض فقط · {regionNames[region]}</small>}</div><button className="wo-library-close" aria-label="إغلاق لوحة الإدارة" disabled={busy} onClick={close}>×</button></header>
-                <AmControls client={client} />
-                <p>معاينة ببيانات تجريبية</p>
-                {manage?<div className="aji-account-confirm"><p>البريد الإلكتروني للحساب</p><bdi dir="ltr">{manage.email}</bdi>{action?<><p>سيبقى أرشيف Google Drive كما هو. يتطلب الإجراء تحقق الخادم.</p><button type="button" className="xl-pill" disabled={busy} onClick={()=>{setAction(null);setOperationError('');}}>رجوع</button><button type="button" className="xl-pill" disabled={busy||!!operationError} onClick={doManage}>{action==='delete'?'تأكيد الحذف النهائي':'تأكيد إيقاف الدخول'}</button></>:<><button type="button" className="xl-pill" disabled={manage.suspended} onClick={()=>setAction('suspend')}>إيقاف الدخول</button><button type="button" className="xl-pill" onClick={()=>setAction('delete')}>حذف نهائي</button><button type="button" className="xl-pill" onClick={()=>{setManage(null);setOperationError('');}}>إلغاء</button></>}</div>:<>
-                {subject&&<div className="aji-admin-context"><button type="button" className="xl-pill" disabled={busy} onClick={()=>{if(sheet!==null)setSheet(null);else if(selected)reset();else{setSubject(null);reset();}}}>{sheet!==null?'تفاصيل أمر العمل':selected?'أوامر العمل':'الحسابات'}</button><bdi dir="ltr">{subject.email}</bdi></div>}
-                {!selected&&<label className="xl-sel">{subject?'ابحث في أوامر عمل الحساب':'الحسابات المسجّلة'}<input className="xl-name" type="search" autoComplete="off" placeholder={subject?'رقم الأمر أو الموقع أو المقاول':'ابحث بالبريد الإلكتروني'} value={search} onChange={e=>{setSearch(e.target.value);setAfter(null);if(subject)setOrders(null);else setAccounts(null);}}/></label>}
-                {error?<><p role="alert" className="xl-err">{error}</p><button type="button" className="xl-pill" onClick={()=>setReload(n=>n+1)}>إعادة المحاولة</button></>:selected ? detail && source ? sheet!==null&&sheets[sheet] ? <div className="aji-admin-sheet"><SheetView si={sheet} all={source.all} setEdits={()=>{}} items={detail.forms.over?.[sheet]??[]} signatures={source.signatures[sheet]} sheets={sheets} referenceEdits={source.referenceEdits[sheet]} readOnly/></div> : <>
-                    {subject?.id!==uid&&(!copy?<button type="button" className="xl-go" disabled={busy} onClick={()=>setCopy(true)}>نسخ إلى حساب الإدارة</button>:<div><p>يبقى أمر المهندس كما هو.</p><button type="button" className="xl-go" disabled={busy} onClick={doCopy}>تأكيد النسخ</button><button type="button" className="xl-pill" onClick={()=>setCopy(false)}>إلغاء</button></div>)}
-                    <dl>{Object.entries(detail.forms.details||{}).filter(([key, value])=>!key.toLowerCase().includes('signature')&&value).map(([key,value])=><div key={key}><dt>{fields[key as keyof typeof fields]||key}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>
-                    <h3>النماذج المحفوظة</h3><ul className="wo-library-list aji-admin-list">{detail.forms.list.filter(i=>sheets[i]).map(i=><li key={i}><button type="button" className="wo-library-order" onClick={()=>setSheet(i)}>{sheets[i].name}</button></li>)}</ul>
-                </>:<p role="status">جارٍ التحميل…</p>:listing?<><ul className="wo-library-list">{subject?(orders?.rows||[]).map(row=><li key={row.id}><button type="button" className="wo-library-order" onClick={()=>{setSelected(row);setDetail(null);}}>أمر العمل {row.number}<small>{row.location}</small></button></li>):(accounts?.rows||[]).map(row=><li key={row.id}><button type="button" className="wo-library-order" onClick={()=>{setSubject(row);setOrders(null);reset();}}><bdi dir="ltr">{row.email}</bdi><small>عرض أوامر العمل</small></button>{row.id!==uid&&<button type="button" className="xl-pill" onClick={()=>setManage(row)}>إدارة الحساب</button>}</li>)}</ul>{listing.rows.length===0&&<p role="status">لا توجد نتائج مطابقة.</p>}{listing.next&&<button type="button" className="xl-pill" onClick={()=>setAfter(listing.next||null)}>الصفحة التالية</button>}{after&&<button type="button" className="xl-pill" onClick={()=>setAfter(null)}>أول صفحة</button>}</>:<p role="status">جارٍ التحميل…</p>}
-                </>}
-                {operationError&&<p role="alert" className="xl-err">{operationError}</p>}
+        {open&&!opening&&ready&&<dialog ref={dialog} className="wo-library aji-admin-dialog" dir="rtl" lang="ar" aria-labelledby="aji-admin-title" onCancel={e=>{e.preventDefault();close();}}>
+            <div className="wo-library-panel aji-admin-panel">
+                <header className="wo-library-header aji-admin-header">
+                    <div className="wo-library-title">
+                        <AdminShield/>
+                        <div>
+                            <h2 id="aji-admin-title" tabIndex={-1}>{heading}</h2>
+                            {!manage&&<small>الأصل للعرض فقط · {regionNames[region]}</small>}
+                        </div>
+                    </div>
+                    <button type="button" className="wo-library-close" aria-label="إغلاق لوحة الإدارة" disabled={busy} onClick={close}>×</button>
+                </header>
+                <p className="aji-admin-preview">معاينة ببيانات تجريبية</p>
+                <AmControls client={client}/>
+                <div className="aji-admin-body">
+                    {manage?<div className="aji-account-confirm">
+                        <p className="aji-account-confirm-label">البريد الإلكتروني للحساب</p>
+                        <bdi dir="ltr">{manage.email}</bdi>
+                        {action?<>
+                            <p>{action==='delete'?'سيُحذف الحساب وأوامر العمل من التطبيق نهائيًا. لا يمكن التراجع عن هذا الإجراء.':'لن يتمكن صاحب الحساب من تسجيل الدخول، وستنتهي جلساته المفتوحة. ستبقى أوامر العمل داخل التطبيق.'}</p>
+                            <p className="aji-account-retention">ستبقى النسخ المؤرشفة في Google Drive.</p>
+                            {operationError&&<p role="alert" className="xl-err">{operationError}</p>}
+                            <div className="aji-account-confirm-actions">
+                                <button type="button" className="xl-pill" disabled={busy} onClick={()=>{setAction(null);setOperationError('');}}>رجوع</button>
+                                <button type="button" className="xl-pill aji-account-stop" disabled={busy||!!operationError} onClick={doManage}>{busy?'جارٍ التنفيذ…':action==='delete'?'تأكيد الحذف النهائي':'تأكيد إيقاف الدخول'}</button>
+                            </div>
+                        </>:<>
+                            <div className="aji-account-options">
+                                <section>
+                                    <button type="button" className="xl-pill" disabled={manage.suspended===true} onClick={()=>setAction('suspend')}>إيقاف الدخول</button>
+                                    <p>{manage.suspended?'تسجيل الدخول إلى هذا الحساب موقوف بالفعل.':'يُوقَف تسجيل الدخول وتبقى أوامر العمل داخل التطبيق.'}</p>
+                                </section>
+                                <section>
+                                    <button type="button" className="xl-pill aji-account-stop" onClick={()=>setAction('delete')}>حذف نهائي</button>
+                                    <p>يُحذَف الحساب وأوامر العمل من التطبيق ولا يمكن استعادتها.</p>
+                                </section>
+                            </div>
+                            <p className="aji-account-retention">في الحالتين، تبقى النسخ المؤرشفة في Google Drive.</p>
+                            <button type="button" className="xl-pill aji-account-cancel" onClick={()=>{setManage(null);setOperationError('');}}>إلغاء</button>
+                        </>}
+                    </div>:<>
+                        {operationError&&<p className="aji-admin-preview" role="status">{operationError}</p>}
+                        {subject&&<div className="aji-admin-context">
+                            <button type="button" className="xl-pill aji-admin-back" disabled={busy} onClick={()=>{if(sheet!==null)setSheet(null);else if(selected)reset();else{setSubject(null);reset();}}}>→ {sheet!==null?'تفاصيل أمر العمل':selected?'أوامر العمل':'الحسابات'}</button>
+                            <bdi dir="ltr">{subject.email}</bdi>
+                        </div>}
+                        {!selected&&<label className="xl-sel aji-admin-filter">
+                            <span>{subject?'ابحث في أوامر عمل الحساب':'الحسابات المسجّلة'}</span>
+                            <input className="xl-name" type="search" dir={subject?'auto':'ltr'} autoComplete="off" maxLength={160} value={search} placeholder={subject?'رقم الأمر أو الموقع أو المقاول':'ابحث بالبريد الإلكتروني'} onChange={e=>{setSearch(e.target.value);setAfter(null);if(subject)setOrders(null);else setAccounts(null);}}/>
+                        </label>}
+                        {error?<div className="aji-admin-empty"><p role="alert">{error}</p><button type="button" className="xl-pill" onClick={()=>setReload(n=>n+1)}>إعادة المحاولة</button></div>
+                        :selected?(detail?<>
+                            {subject&&subject.id!==uid&&(!copy?<div className="aji-order-copy"><button type="button" className="xl-go" disabled={busy} onClick={()=>setCopy(true)}>نسخ إلى حساب الإدارة</button></div>
+                                :<div className="aji-order-copy"><p>تُنسخ جميع النماذج والمرفقات والتوقيعات إلى حساب الإدارة. يبقى أمر المهندس كما هو.</p><button type="button" className="xl-go" disabled={busy} onClick={doCopy}>تأكيد النسخ</button>{' '}<button type="button" className="xl-pill" onClick={()=>setCopy(false)}>إلغاء</button></div>)}
+                            {sheet!==null&&sheets[sheet]?<div className="aji-admin-sheet"><h3>{sheets[sheet].name}</h3><SheetView si={sheet} all={source!.all} setEdits={()=>{}} items={(detail.forms.over?.[sheet]??[]).filter(it=>it.k==='t')} signatures={source!.signatures[sheet]} sheets={sheets} referenceEdits={source!.referenceEdits[sheet]} readOnly/></div>
+                            :<><dl className="aji-admin-facts">{Object.entries(detail.forms.details||{}).filter(([key, value])=>!key.toLowerCase().includes('signature')&&value).map(([key,value])=><div key={key}><dt>{fields[key as keyof typeof fields]||key}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>
+                            <div className="wo-library-list aji-admin-list"><ul>{detail.forms.list.filter(i=>sheets[i]).map(i=><li key={i}><button type="button" className="wo-library-order" onClick={()=>setSheet(i)}><span><b>{sheets[i].name}</b></span><span aria-hidden="true">‹</span></button></li>)}</ul></div></>}
+                        </>:<p role="status" className="aji-admin-empty">جارٍ التحميل…</p>)
+                        :<div className="wo-library-list aji-admin-list">
+                            {subject?(orders?(orders.rows.length?<ul>{orders.rows.map(row=><li key={row.id}><button type="button" className="wo-library-order" onClick={()=>{setSelected(row);setDetail(null);}}><span><b>أمر العمل <bdi>{row.number}</bdi></b><small>{[row.location,row.contractor].filter(Boolean).join(' · ')}</small></span><span aria-hidden="true">‹</span></button></li>)}</ul>:<p role="status">{search?'لا توجد أوامر عمل مطابقة للبحث.':'لا توجد أوامر عمل محفوظة لهذا الحساب.'}</p>):<p role="status">جارٍ التحميل…</p>)
+                            :(accounts?(accounts.rows.length?<ul>{accounts.rows.map(row=><li key={row.id}><button type="button" className="wo-library-order" onClick={()=>{setSubject(row);setOrders(null);reset();}}><span className="aji-admin-email"><b><bdi dir="ltr">{row.email}</bdi></b><small>عرض أوامر العمل</small></span><span aria-hidden="true">‹</span></button>{row.id!==uid&&<div className="aji-account-row-actions">{row.suspended&&<small className="aji-account-disabled">الدخول موقوف</small>}<button type="button" className="xl-pill aji-account-entry" onClick={()=>{setOperationError('');setManage(row);}}>إدارة الحساب</button></div>}</li>)}</ul>:<p role="status">لا توجد حسابات مطابقة للبحث.</p>):<p role="status">جارٍ التحميل…</p>)}
+                        </div>}
+                        {!selected&&!error&&<div className="aji-admin-pages">
+                            {(subject?after:after)&&<button type="button" className="xl-pill" onClick={()=>setAfter(null)}>أول صفحة</button>}
+                            {(subject?orders?.next:accounts?.next)&&<button type="button" className="xl-pill" onClick={()=>setAfter((subject?orders?.next:accounts?.next)??null)}>الصفحة التالية</button>}
+                        </div>}
+                    </>}
+                </div>
             </div>
         </dialog>}
     </>;
+}
+
+function AdminShield(){
+    return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22c5.5-2 8-6 8-11V5l-8-3-8 3v6c0 5 2.5 9 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>;
 }

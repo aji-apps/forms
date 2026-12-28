@@ -481,11 +481,11 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                 </div>
                 {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : <><Ico d="M12 5v14m-7-7h14" />أمر عمل جديد</>}</button>}
             </div></section>}
-            {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><DashboardLibrary orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
+            {!cur && !adding && !!region && <AdminPanel key={region} region={region} client={sb} uid={uid} online={online} validated={true} sessionKey={slot+':'+uid} onCopied={onCopied} />}
             {libraryOpen && <Library orders={regionOrders} userId={uid} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
             {adding && <AccountMenu name={engineerName} controls={picker()} />}
             {adding && <OrderDetails key="new" number="" value={{}} busy={creating} editing={false} onSave={addOrder} />}
-            {!cur && !adding && !!region && <AdminPanel key={region} region={region} client={sb} uid={uid} online={online} validated={true} sessionKey={slot+':'+uid} onCopied={onCopied} />}
+            {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><DashboardLibrary orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
             {adminCopy && <div className="xl-warn" role="status"><strong>نسخة الإدارة</strong><p>{source ? <>مرجع الأصل: <bdi>{source.number}</bdi></> : copyUnavailable ? 'تعذّر تحميل مرجع الأصل.' : 'جارٍ التحقق من مرجع الأصل…'}</p></div>}
             {cur && !adminCopy && !adding && !editingDetails && !edit && <section className="aji-state-card" aria-label="حالة أمر العمل"><label>حالة الأمر
                 <select aria-label="حالة الأمر" className="aji-state-select" disabled={!!busy} value={workStateOf(cur.forms.workState)} onChange={e => {
