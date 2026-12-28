@@ -72,3 +72,21 @@ nothing to attach to.
 The source that built the live page is not in our hands; the closest thing is the
 editable archive, and its bundle differs. Byte-identical output is therefore not
 reachable. The target is a build that renders and behaves the same.
+
+## Parity harness (scripts/parity)
+
+- `parity.mjs` - serves the built page and the archived live page side by side, screenshots both, and prints the `aji-*` classes and text of each.
+- `homeshot2.mjs` - signs in with the QA account and screenshots the home screen on both, so the two can be compared pixel by pixel.
+- `lib.mjs`, `acct.mjs` - open the work-order library / the account control on both and compare.
+- `maint.mjs` - compares the maintenance screen using the real live status.
+- `splash.mjs` - compares the startup splash.
+- `cssparse.py` + `cssgen.py` - the tool that produced `live-style-gaps.css`: it parses the live page's stylesheet and mine, and writes out every rule that is missing or different. Re-run it after a live change.
+
+Run them from the folder that holds `serve/` (my build) and `live/` (the archived live page), with `python3 -m http.server 8899` serving that folder. The maintenance status call is stubbed to "off" in the harness so the real screens render.
+
+## Still to port
+
+1. The account control. Live has an account menu/drawer (`aji-account-menu`, `aji-account-drawer`) opened from the email row; the source still opens the older "حساباتك" dialog. Until this is ported, clicking the email gives different things on the two builds.
+2. The order screen: overview head, facts, state chip, workflow row, attachments row, order record, and the forms list with its per-form readout. The components are written in `aji-home.tsx`; they need wiring into `App.tsx` and then a comparison, which needs an order to exist.
+3. The admin panel: the live panel has its own markup and the maintenance controls inside it (`AmControls` is ready and unused there).
+4. Home cosmetics still differ: the new-order button in live carries a plus icon, and a few spacing rules still come out slightly different (the pixel difference on the home screen is about 8/255, concentrated in the account card and the picker row).
