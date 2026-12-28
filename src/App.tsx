@@ -471,7 +471,6 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M13 5H5v14h8m3-11 4 4-4 4m4-4H9"/></svg>خروج</button></div></div>}
 
         {open === null && !attOpen && <>
-            {!cur && regionOrders.length > 0 && <RecentOrders orders={regionOrders} userId={uid} onSelect={selectOrder} onBrowse={() => setLibraryOpen(true)} />}
             {!cur && !adding && <RegionGate value={region} onChange={changeRegion} disabled={creating || !!busy} />}
             {<section className={overview ? 'xl-home-work aji-order-navigation' : 'xl-home-work'}><div className="xl-box2">
                 <div className="xl-sel xl-order-select">
