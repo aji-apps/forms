@@ -473,7 +473,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
         {open === null && !attOpen && <>
             {!cur && regionOrders.length > 0 && <RecentOrders orders={regionOrders} userId={uid} onSelect={selectOrder} onBrowse={() => setLibraryOpen(true)} />}
             {!cur && !adding && <RegionGate value={region} onChange={changeRegion} disabled={creating || !!busy} />}
-            {<div className="xl-box2">
+            {<div className="xl-home-work"><div className="xl-box2">
                 <div className="xl-sel xl-order-select">
                     <select aria-label="رقم أمر العمل" disabled={creating || !activeCatalog} value={curId} onChange={e => selectOrder(e.target.value)}>
                         <option value="">اختر رقم أمر العمل</option>
@@ -481,7 +481,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     </select>
                 </div>
                 {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : <><Ico d="M12 5v14m-7-7h14" /> أمر عمل جديد</>}</button>}
-            </div>}
+            </div></div>}
             {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><DashboardLibrary orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
             {libraryOpen && <Library orders={regionOrders} userId={uid} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
             {adding && <AccountMenu name={engineerName} controls={picker()} />}
