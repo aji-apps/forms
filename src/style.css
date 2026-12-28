@@ -324,7 +324,7 @@ body,.xl-card { background:var(--aji-page); }
 .aji-workspace .xl-emptyc { background:var(--aji-soft)!important;border-color:var(--aji-border)!important; }
 .aji-workspace .xl-bubble { background:var(--aji-gold); }
 .aji-signin { max-width:450px;margin-inline:auto; }
-.aji-signin-brand { text-align:center;padding:19px 8px 10px; }
+.aji-signin-brand { text-align:center; }
 .aji-signin-brand img { border-radius:22px; }
 .aji-signin-brand h1 { margin:8px 0 0;font-size:25px; }
 .aji-signin-brand p { margin:3px 0 0;color:var(--aji-muted); }

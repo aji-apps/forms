@@ -663,7 +663,7 @@ function AccountApp() {
     };
     const body = session === undefined
         ? <div className="xl-app"><p className="xl-saved">…</p></div>
-        : session ? <div className="xl-card"><Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /></div> : <Auth sb={sb} slot={slot} onSelected={onSelected} />;
+        : session ? <div className="xl-card"><Main key={slot + ':' + session.user.id} session={session} sb={sb} slot={slot} onSelected={onSelected} /></div> : <div className="xl-card"><Auth sb={sb} slot={slot} onSelected={onSelected} /></div>;
     return <><AjiStartup />{body}</>;
 }
 
