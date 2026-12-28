@@ -94,6 +94,9 @@ export function jRecentOrders({ orders, userId, onSelect, onBrowse }: { orders: 
     </section>;
 }
 
+const OverviewRing = (props: { value: number | null; icon?: string | null }) => jOverviewRing(props);
+const Meter = (props: { filled: number; total: number }) => jMeter(props);
+
 export const jRate = (filled: number, total: number) => (filled === total ? 100 : Math.min(99, Math.round(filled * 100 / total)));
 
 export function jMeter({ filled, total }: { filled: number; total: number }) {
@@ -111,7 +114,7 @@ export function jOrderFacts({ facts, order }: { facts?: { filled: number; total:
         </div>
         {facts && facts.total > 0 ? <div className="aji-order-progress">
             <div><span>الخانات المعبأة</span><bdi>{jF.format(jRate(facts.filled, facts.total))}٪</bdi></div>
-            <jMeter filled={facts.filled} total={facts.total} />
+            <Meter filled={facts.filled} total={facts.total} />
             <small>{facts.total === facts.filled ? 'لا توجد خانات إدخال فارغة' : `${jF.format(facts.total - facts.filled)} خانة إدخال فارغة للمراجعة قبل التصدير`}</small>
         </div> : null}
     </section>;
@@ -145,7 +148,7 @@ export function jOverviewAttachments({ loaded, failed, files, onAttach }: { load
     return <button type="button" className="xl-form att aji-overview-att" id="order-attachments" onClick={onAttach}>
         <span className="xl-fi"><Icon d={jUI.clip} /></span>
         <span className="xl-ft"><b>المرفقات</b><small>{subtitle}</small></span>
-        <jOverviewRing icon={files.length ? jUI.check : null} value={files.length ? 100 : null} />
+        <OverviewRing icon={files.length ? jUI.check : null} value={files.length ? 100 : null} />
     </button>;
 }
 
@@ -179,7 +182,7 @@ export const jStateOptions = () => Object.entries(jStates).map(([value, label]) 
 export function jFormReadout({ fact, position }: { fact?: { filled: number; total: number; marks: number } | null; position: number }) {
     return <>
         <small>نموذج {jF.format(position)}</small>
-        {fact && fact.total > 0 && <span className="aji-form-progress"><jMeter filled={fact.filled} total={fact.total} /><bdi>{`${jF.format(jRate(fact.filled, fact.total))}٪`}</bdi></span>}
+        {fact && fact.total > 0 && <span className="aji-form-progress"><Meter filled={fact.filled} total={fact.total} /><bdi>{`${jF.format(jRate(fact.filled, fact.total))}٪`}</bdi></span>}
         {fact && <small className="aji-sign-note">{fact.marks ? 'توقيع مضاف' : 'لا يظهر توقيع'}</small>}
     </>;
 }
