@@ -9,4 +9,5 @@ import './layers/aji-archive-region-style.css';
 import './layers/aji-three-features-style.css';
 import './layers/aji-yellow-startup.css';
 import './layers/aji-maintenance-controls-style.css';
-createRoot(document.getElementById('root')!).render(<App />);
+import { AmBoot } from './layers/aji-maintenance';
+AmBoot(() => createRoot(document.getElementById('root')!).render(<App />));
