@@ -437,16 +437,16 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
         </header> : <header className="xl-hero aji-mast">
             <img className="xl-logo" src={ajiLogo} alt="AJi" />
             <div className="aji-mast-title">
-                <span className="aji-eyebrow">{cur && inDetail ? `أمر العمل ${displayOrderNumber(cur.number, cur.forms.details?.kind)}` : 'إقفالات الموقع'}</span>
+                <span className="aji-eyebrow xl-kicker">{cur && inDetail ? `أمر العمل ${displayOrderNumber(cur.number, cur.forms.details?.kind)}` : 'إقفالات الموقع'}</span>
                 <h1 ref={titleRef} tabIndex={-1}>{attOpen ? 'المرفقات' : open !== null ? sheets[open].name : (cur ? <>أمر العمل <bdi dir="ltr">{displayOrderNumber(cur.number, cur.forms.details?.kind)}</bdi></> : adding ? 'أمر عمل جديد' : 'نماذج أوامر العمل')}</h1>
                 {open === null && !attOpen && <p>{cur ? `${cur.forms.list.length} نموذج في هذا الأمر` : adding ? 'أدخل بيانات أمر العمل' : region ? 'أنشئ أمر عمل أو أكمل العمل على أمر محفوظ.' : 'اختر الإدارة للبدء.'}</p>}
                 {open === null && !attOpen && !cur && <CopyrightNotice />}
             </div>
             {attOpen && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
         </header>}
-        {!cur && !inDetail && <div className="xl-user aji-account-card"><div className="xl-home-email-row">{picker()}</div>
-            <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} />
-            <div className="aji-account-actions"><ChangePassword client={sb} disabled={!!busy || creating} /><button type="button" className="xl-pill ghost aji-logout" onClick={async () => {
+        {!cur && !inDetail && <div className="xl-user xl-user-home aji-account-card"><div className="xl-account-engineer"><div className="xl-home-email-row">{picker()}</div>
+            <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} /></div>
+            <div className="xl-account-actions aji-account-actions"><ChangePassword client={sb} disabled={!!busy || creating} /><button type="button" className="xl-pill ghost aji-logout" onClick={async () => {
                 if (exportInFlight.current || creating || busy || !(await drainSaves())) return;
                 const result = await sb.auth.signOut({scope:'local'});
                 if (!result.error) forgetSlot(slot);
