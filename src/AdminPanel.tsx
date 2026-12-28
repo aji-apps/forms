@@ -8,6 +8,7 @@ import { templateSheets } from './orderTemplates';
 import { fields, resolvedOrder } from './orderFields';
 import type { Order } from './supabase';
 
+import { AmControls } from './layers/aji-maintenance';
 type AdminAccount={id:string;email:string;suspended?:boolean};
 type Summary={id:string;number:string;location?:string;contractor?:string};
 type Page<T>={rows:T[];next?:string|null};
@@ -83,6 +84,7 @@ export function AdminPanel({client,uid,online,validated,sessionKey,region,onCopi
         {open&&!opening&&(access==='setup'||access==='verify')&&<AdminMfa key={`${access}:${factorId||''}`} client={client} state={access} factorId={factorId} onClose={close} onVerified={()=>setAccessRefresh(n=>n+1)}/>}
         {open&&!opening&&ready&&<dialog ref={dialog} className="wo-library aji-admin-dialog" aria-labelledby="aji-admin-title" onCancel={e=>{e.preventDefault();close();}}>
             <div className="wo-library-panel aji-admin-panel"><header className="wo-library-header"><div><h2 id="aji-admin-title">{heading}</h2>{!manage&&<small>الأصل للعرض فقط · {regionNames[region]}</small>}</div><button className="wo-library-close" aria-label="إغلاق لوحة الإدارة" disabled={busy} onClick={close}>×</button></header>
+                <AmControls client={client} />
                 <p>معاينة ببيانات تجريبية</p>
                 {manage?<div className="aji-account-confirm"><p>البريد الإلكتروني للحساب</p><bdi dir="ltr">{manage.email}</bdi>{action?<><p>سيبقى أرشيف Google Drive كما هو. يتطلب الإجراء تحقق الخادم.</p><button type="button" className="xl-pill" disabled={busy} onClick={()=>{setAction(null);setOperationError('');}}>رجوع</button><button type="button" className="xl-pill" disabled={busy||!!operationError} onClick={doManage}>{action==='delete'?'تأكيد الحذف النهائي':'تأكيد إيقاف الدخول'}</button></>:<><button type="button" className="xl-pill" disabled={manage.suspended} onClick={()=>setAction('suspend')}>إيقاف الدخول</button><button type="button" className="xl-pill" onClick={()=>setAction('delete')}>حذف نهائي</button><button type="button" className="xl-pill" onClick={()=>{setManage(null);setOperationError('');}}>إلغاء</button></>}</div>:<>
                 {subject&&<div className="aji-admin-context"><button type="button" className="xl-pill" disabled={busy} onClick={()=>{if(sheet!==null)setSheet(null);else if(selected)reset();else{setSubject(null);reset();}}}>{sheet!==null?'تفاصيل أمر العمل':selected?'أوامر العمل':'الحسابات'}</button><bdi dir="ltr">{subject.email}</bdi></div>}
