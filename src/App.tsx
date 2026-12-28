@@ -569,15 +569,15 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     <OverviewAttachments loaded={!!curId} failed={attachmentError} files={files} onAttach={() => setAttOpen(true)} />
                 </div></div>}
                 {!edit && <OrderRecord order={cur} />}
-                {canEdit && !edit && cur.forms.list.length > 0 && <Workflow
-                    saveText="حفظ"
+                {canEdit && !edit && <Workflow
+                    saveText={status === '…' || status === 'جارٍ الحفظ…' ? 'جارٍ الحفظ…' : (latest.current[cur.id] || saving.current[cur.id]) ? 'إعادة الحفظ' : status === 'تم الحفظ ✓' ? 'تم الحفظ' : 'حفظ'}
                     onSave={async ()=>{
                         const pending = latest.current[cur.id] || saving.current[cur.id];
                         if (pending) await flush(cur.id); else setStatus('لا توجد تعديلات بانتظار الحفظ');
                     }}
                     onAttach={()=>setAttOpen(true)}
                     onExport={()=>void exportAll()}
-                    canExport={!!cur}
+                    canExport={cur.forms.list.length > 0}
                     busy={busy}
                     files={files.length}
                     attachmentRow
