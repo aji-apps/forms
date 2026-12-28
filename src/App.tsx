@@ -27,7 +27,7 @@ import { configuredOrderLinks, fields, resolvedOrder } from './orderFields';
 import type { SignatureAdjustment } from './orderFields';
 import type { Details } from './orderFields';
 
-import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library } from './layers/aji-home';
+import { jRecentOrders as RecentOrders, jDashboard as DashboardLibrary, jWorkflow as Workflow, jOrderFacts as OrderFacts, jStateChip as StateChip, jLibrary as Library, jOverviewAttachments as OverviewAttachments } from './layers/aji-home';
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const doc = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4';
 
@@ -444,8 +444,8 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
             </div>
             {attOpen && <button type="button" className="xl-back" onClick={closeDetail}><span aria-hidden="true">→</span> رجوع</button>}
         </header>}
-        {!cur && !inDetail && <div className="xl-user xl-user-home aji-account-card"><div className="xl-account-engineer"><div className="xl-home-email-row">{picker()}</div>
-            <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} /></div>
+        {!cur && !inDetail && <div className="xl-user xl-user-home aji-account-card"><div className="xl-account-engineer">
+            <EngineerName client={sb} name={engineerName} onSaved={setEngineerName} accountControl={picker()} /></div>
             <div className="xl-account-actions aji-account-actions"><ChangePassword client={sb} disabled={!!busy || creating} /><button type="button" className="xl-pill ghost aji-logout" onClick={async () => {
                 if (exportInFlight.current || creating || busy || !(await drainSaves())) return;
                 const result = await sb.auth.signOut({scope:'local'});
@@ -462,7 +462,7 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                         {regionOrders.map(t => <option key={t.id} value={t.id}>{`\u2066${displayOrderNumber(t.number, t.forms.details?.kind)}\u2069`}</option>)}
                     </select>
                 </div>
-                {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : 'أمر عمل جديد'}</button>}
+                {!cur && <button type="button" className="xl-add" disabled={creating || !activeCatalog} onClick={() => { setEditingDetails(false); setAdding(a => !a); setNote(''); }}>{adding ? 'إلغاء' : <><Ico d="M12 5v14m-7-7h14" /> أمر عمل جديد</>}</button>}
             </div>}
             {!cur && activeCatalog && !adding && !editingDetails && <div ref={libraryTrigger as any}><DashboardLibrary orders={regionOrders} onBrowse={() => setLibraryOpen(true)} /></div>}
             {libraryOpen && <Library orders={regionOrders} userId={uid} currentId={curId} onClose={closeLibrary} onSelect={id => { selectOrder(id); closeLibrary(); }} />}
@@ -539,20 +539,15 @@ function Main({ session, sb, slot, onSelected }: { session:Session; sb:AccountCl
                     </section>
                 </div>}
 
-                {!edit && <h2 className="aji-overview-forms-heading">نماذج أمر العمل</h2>}
-                {!edit && <div className="xl-cards">
+                {!edit && <div className="xl-bar aji-forms-heading-row"><h2 className="aji-form-heading">نماذج أمر العمل</h2></div>}
+                {!edit && <div className="aji-form-list-layout"><div className="xl-cards">
                     {cur.forms.list.length === 0 && <div className="xl-emptyc"><div className="xl-bubble"><Ico d={doc} /></div><b>لم تُضف نماذج بعد</b><span>اضغط على «تعديل النماذج» وأضف النماذج المطلوبة.</span></div>}
                     {cur.forms.list.map((i, n) => <button type="button" key={i} className="xl-form" id={`order-form-${i}`} onClick={e => { backTo.current = { id: e.currentTarget.id, top: window.scrollY }; setOpen(i); }}>
                         <span className="xl-fi"><Ico d={doc} /></span>
                         <span className="xl-ft"><b>{sheets[i].name}</b><small>نموذج {n + 1}</small></span>
-                        <span className="xl-fc">‹</span>
                     </button>)}
-                    {<button type="button" className="xl-form att" id="order-attachments" onClick={e => { backTo.current = { id: e.currentTarget.id, top: window.scrollY }; setAttOpen(true); }}>
-                        <span className="xl-fi"><Ico d="M21.4 11.6 12 21a6 6 0 0 1-8.5-8.5l10-10a4 4 0 1 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8l9.1-9.1" /></span>
-                        <span className="xl-ft"><b>المرفقات</b><small>{files.length} ملف</small></span>
-                        <span className="xl-fc">‹</span>
-                    </button>}
-                </div>}
+                    <OverviewAttachments loaded={!!curId} failed={attachmentError} files={files} onAttach={() => setAttOpen(true)} />
+                </div></div>}
                 {canEdit && !edit && cur.forms.list.length > 0 && <Workflow
                     saveText="حفظ"
                     onSave={async ()=>{

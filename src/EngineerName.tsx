@@ -6,7 +6,7 @@ export const cleanEngineerName = (value: unknown): string => typeof value === 's
     ? value.normalize('NFC').replace(/[\u0000-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_ENGINEER_NAME).trim()
     : '';
 
-export function EngineerName({ name, onSaved, client }: { name: string; onSaved: (name: string) => void; client: AccountClient }) {
+export function EngineerName({ name, onSaved, client, accountControl }: { name: string; onSaved: (name: string) => void; client: AccountClient; accountControl?: React.ReactNode }) {
     const [edit, setEdit] = useState(!name);
     const [focusOnEdit, setFocusOnEdit] = useState(false);
     const [draft, setDraft] = useState('');
@@ -33,6 +33,7 @@ export function EngineerName({ name, onSaved, client }: { name: string; onSaved:
         } finally { setBusy(false); }
     };
     return <section className="xl-engineer" aria-label="اسم المهندس في الحساب">
+        {accountControl && <div className="xl-home-email-row">{accountControl}</div>}
         <div className="xl-engineer-row">
             <div className="xl-engineer-label"><span>اسم المهندس</span><strong><bdi dir="auto">{name || 'لم يُسجّل الاسم بعد'}</bdi></strong></div>
             <button type="button" className="xl-pill ghost" ref={button} aria-expanded={edit} aria-controls="xl-engineer-edit" disabled={busy} onClick={() => { if (edit) close(); else { setDraft(name); setStatus(''); setFocusOnEdit(true); setEdit(true); } }}>{edit ? 'إغلاق' : name ? 'تعديل الاسم' : 'إضافة الاسم'}</button>
