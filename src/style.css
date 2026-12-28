@@ -368,4 +368,4 @@ body,.xl-card { background:var(--aji-page); }
 /* Attachments view: the home pill and the account button sit side by side in the masthead. */
 .aji-att-actions{display:flex;align-items:center;gap:8px;min-width:0}
 .aji-exterior .aji-att-actions .aji-account-menu{position:static;inset:auto;max-width:none;z-index:auto}
-.aji-exterior .aji-att-actions summary,.aji-exterior .aji-att-actions .xl-pill{min-width:0;background:#f3d100;border-color:#f3d100;color:#14120a;font-weight:700;min-height:43px}
+.aji-exterior .aji-att-actions summary,.aji-exterior .aji-att-actions .xl-pill{min-width:0;background:#f3d100;border-color:#f3d100;color:#14120a;font-weight:700;min-height:43px;border-radius:10px;padding:0 10px;font-size:12px}
