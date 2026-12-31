@@ -249,6 +249,12 @@ function Main({ session }: { session: Session }) {
     };
     const delOrder = async () => {
         if (!cur) return;
+        // حماية من الحذف القديم: لو الأمر اتغيّر في الحساب بعد ما فتحناه (جهاز تاني)،
+        // مانحذفش نسخة أحدث من غير ما المستخدم يشوف.
+        const { data: fresh, error: readError } = await sb.from('work_orders').select('updated_at').eq('id', cur.id).maybeSingle();
+        if (readError) { setNote('تعذّر التحقق من أمر العمل قبل الحذف. لم يُحذف شيء، والمرفقات كما هي. تحقّق من الاتصال وأعد المحاولة.'); return; }
+        if (!fresh) { setNote('أمر العمل لم يعد موجودًا في الحساب. حدّث القائمة.'); return; }
+        if (fresh.updated_at !== cur.updated_at) { setNote('تغيّر أمر العمل في الحساب. لم يُحذف الأمر أو مرفقاته.'); return; }
         // الأمر بيتحذف الأول: لو الحذف فشل ما نلمسش المرفقات ولا نظهر الأمر كأنه اتحذف.
         const { error } = await sb.from('work_orders').delete().eq('id', cur.id);
         if (error) { setNote('تعذّر تأكيد حذف أمر العمل. لم يُحذف شيء، والمرفقات كما هي. تحقّق من الاتصال وأعد المحاولة.'); return; }
