@@ -249,9 +249,14 @@ function Main({ session }: { session: Session }) {
     };
     const delOrder = async () => {
         if (!cur) return;
-        const { data } = await sb.storage.from(BUCKET).list(`${uid}/${cur.id}`);
-        if (data?.length) await sb.storage.from(BUCKET).remove(data.map(f => `${uid}/${cur.id}/${f.name}`));
-        await sb.from('work_orders').delete().eq('id', cur.id);
+        // الأمر بيتحذف الأول: لو الحذف فشل ما نلمسش المرفقات ولا نظهر الأمر كأنه اتحذف.
+        const { error } = await sb.from('work_orders').delete().eq('id', cur.id);
+        if (error) { setNote('تعذّر تأكيد حذف أمر العمل. لم يُحذف شيء، والمرفقات كما هي. تحقّق من الاتصال وأعد المحاولة.'); return; }
+        // الأمر اتحذف خلاص؛ تنظيف المرفقات بعده. فشل التنظيف مايرجعش الأمر ولا يضيّع بيانات.
+        try {
+            const { data } = await sb.storage.from(BUCKET).list(`${uid}/${cur.id}`);
+            if (data?.length) await sb.storage.from(BUCKET).remove(data.map(f => `${uid}/${cur.id}/${f.name}`));
+        } catch { /* المرفقات بتتنضف لاحقًا؛ الأمر نفسه اتحذف. */ }
         setOrders(os => (os || []).filter(o => o.id !== cur.id)); setCurId(''); setConfirmDel(false); setEdit(false);
     };
 
